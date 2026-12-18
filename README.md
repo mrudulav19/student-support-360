@@ -1,0 +1,138 @@
+# Student Support 360
+
+A full-stack academic performance and early intervention platform for students, teachers and administrators.
+
+> **Status:** Milestone 1 of 8 (project setup and authentication). See [docs/MILESTONES.md](docs/MILESTONES.md).
+> All data in this repository is synthetic. Never commit real student records, credentials or secrets.
+
+## Stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, Lucide React, React Router |
+| Backend | Python 3.12+, FastAPI, psycopg 3 |
+| Database & Auth | Supabase (PostgreSQL, Supabase Auth, Row Level Security) |
+| Tests | pytest (API + RLS on real PostgreSQL), Vitest + Testing Library |
+
+## How it fits together
+
+```
+Browser (React) ──sign up / sign in──▶ Supabase Auth
+      │  access token (JWT)
+      ▼
+FastAPI ──verifies JWT (JWKS)──▶ runs every query as the `authenticated`
+      │                          role with the user's claims, so RLS applies
+      ▼
+Supabase PostgreSQL (profiles, students, teachers, courses, enrollments + RLS)
+```
+
+- **Roles** (`admin`, `teacher`, `student`) live in `public.profiles.role`. Every sign-up becomes a **student**. Roles are never read from sign-up metadata; only an administrator can change them.
+- **Defence in depth:** the React router guards pages, FastAPI checks the role on every endpoint, and PostgreSQL RLS restricts every row. The API never uses the service key for user requests.
+- **Sign-out is enforced server-side:** the API rejects tokens whose Supabase session has ended.
+
+## Project structure
+
+```
+student-support-360/
+├── frontend/                 React + Vite app
+│   └── src/
+│       ├── auth/             AuthProvider, route guards, role → home mapping
+│       ├── components/       Layout and UI building blocks
+│       ├── lib/              Supabase client, API client, validation
+│       ├── pages/            Login, signup, profile, admin / teacher / student pages
+│       └── test/             Vitest tests
+├── backend/                  FastAPI app
+│   ├── app/                  config, auth, db, routers
+│   ├── scripts/              seed_demo.py, verify_milestone1.py
+│   └── tests/                API, RLS and token tests
+├── supabase/
+│   ├── migrations/           SQL schema, triggers and RLS policies
+│   └── tests/                Supabase stub used only by local tests
+├── docs/MILESTONES.md        Milestone tracker
+└── .github/workflows/ci.yml  CI: backend tests on Postgres 16, frontend lint/test/build
+```
+
+## Setup
+
+### 1. Supabase project (free tier)
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. **SQL Editor** → paste and run `supabase/migrations/20261218000000_initial_schema.sql`.
+3. **Authentication → Sign In / Providers → Email:** enabled. For local development you may turn off *Confirm email*; with it on, new users must click the emailed link before signing in.
+4. **Authentication → URL Configuration:** Site URL `http://localhost:5173`.
+5. Collect from **Project Settings → API Keys** / **Connect**: project URL, publishable key, secret key (scripts only) and the *Session pooler* connection string.
+
+### 2. Backend
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env                 # then fill in the values
+uvicorn app.main:get_app --factory --reload --port 8000
+```
+
+API docs: http://localhost:8000/api/docs
+
+### 3. Synthetic demo data (optional, recommended)
+
+```bash
+cd backend && source .venv/bin/activate
+python -m scripts.seed_demo
+```
+
+Creates one administrator, two teachers, six students, four courses and their enrollments, all at `@example.com`, with the password set in `DEMO_PASSWORD`. Safe to re-run.
+
+**First administrator without the seed script:** sign up in the app, then run in the SQL Editor:
+
+```sql
+update public.profiles set role = 'admin' where email = 'you@your-domain';
+```
+
+### 4. Frontend
+
+```bash
+cd frontend
+npm install
+cp .env.example .env                 # then fill in the values
+npm run dev
+```
+
+Open http://localhost:5173.
+
+## Testing
+
+```bash
+# Backend + database security tests (needs a local PostgreSQL 15+ superuser connection)
+cd backend && source .venv/bin/activate
+TEST_DATABASE_ADMIN_URL=postgresql://postgres@127.0.0.1:5432/postgres python -m pytest
+
+# Frontend
+cd frontend
+npm run lint && npm test && npm run build
+
+# Milestone 1 completion tests against your live Supabase project (API must be running, seed first)
+cd backend && python -m scripts.verify_milestone1
+```
+
+The backend tests create a throwaway `ss360_test` database, load a small stub of Supabase's `auth` schema and roles (`supabase/tests/supabase_stub.sql`), apply the real migrations and test RLS as the `anon` and `authenticated` roles.
+
+## API (Milestone 1)
+
+| Method | Path | Access |
+| --- | --- | --- |
+| GET | `/api/health` | Public |
+| GET / PATCH | `/api/me` | Any signed-in user (PATCH: own full name only) |
+| GET | `/api/admin/stats` | Administrator |
+| GET | `/api/admin/users?role=&search=` | Administrator |
+| PATCH | `/api/admin/users/{id}/role` | Administrator (not own role) |
+| GET | `/api/teacher/courses` | Teacher |
+| GET | `/api/teacher/courses/{id}/students` | Teacher of that course |
+| GET | `/api/student/courses` | Student |
+
+## Privacy and security
+
+- Synthetic data only; demo accounts use the reserved `example.com` domain.
+- `.env` files are git-ignored; only `.env.example` templates are committed.
+- Frontend receives only the publishable key. The secret key is used only by the local seed and verification scripts.

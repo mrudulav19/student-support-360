@@ -40,7 +40,7 @@
 
 ### Design decisions
 
-- Self sign-up always creates a **student**. Administrators promote staff in *Users & roles*. This prevents anyone from registering as an administrator.
+- Self sign-up always creates a **student** (approved by Mrudula, 2026-12-18). Administrators promote staff in *Users & roles*. This prevents anyone from registering as an administrator.
 - Changing a role keeps the old role's record (for academic history) but it becomes inert: helper functions check the current role.
 - Administrators cannot change their own role (prevents lock-out).
 

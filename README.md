@@ -54,6 +54,8 @@ student-support-360/
 
 ## Setup
 
+**New to Supabase?** Follow the beginner guide: [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md). The short version is below.
+
 ### 1. Supabase project (free tier)
 
 1. Create a project at [supabase.com](https://supabase.com).

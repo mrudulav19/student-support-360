@@ -11,7 +11,7 @@ import sys
 from datetime import UTC, date, datetime, timedelta
 
 from scripts.seed_demo import ADMIN, STUDENTS, TEACHERS, email
-from scripts.supabase_http import env, key_headers, password_sign_in, sign_out, supabase_url
+from scripts.supabase_http import SignInError, env, key_headers, password_sign_in, sign_out, supabase_url
 from scripts.verify_milestone1 import TIMEOUT, RetryingClient, check, results
 
 
@@ -23,10 +23,13 @@ def main() -> None:
     api = RetryingClient(base_url=env("API_URL", default="http://localhost:8000").rstrip("/"), timeout=TIMEOUT)
     rest = RetryingClient(base_url=f"{url}/rest/v1", timeout=TIMEOUT)
 
-    tokens = {
-        role: password_sign_in(url, public_key, email(handle), password)["access_token"]
-        for role, handle in (("admin", ADMIN[0]), ("teacher", TEACHERS[0][0]), ("alex", STUDENTS[0][0]), ("sam", STUDENTS[1][0]))
-    }
+    try:
+        tokens = {
+            role: password_sign_in(url, public_key, email(handle), password)["access_token"]
+            for role, handle in (("admin", ADMIN[0]), ("teacher", TEACHERS[0][0]), ("alex", STUDENTS[0][0]), ("sam", STUDENTS[1][0]))
+        }
+    except SignInError as exc:
+        sys.exit(str(exc))
 
     def h(role: str) -> dict[str, str]:
         return {"Authorization": f"Bearer {tokens[role]}"}

@@ -74,9 +74,13 @@ def main() -> None:
 
     admin_api = SupabaseAdmin(settings.supabase_url, service_key)
     people = [(ADMIN[0], ADMIN[1])] + [(t[0], t[1]) for t in TEACHERS] + [(s[0], s[1]) for s in STUDENTS]
+    existing = []
     for handle, name in people:
         created = admin_api.create_user(email(handle), password, name)
-        print(("created " if created else "exists  ") + email(handle))
+        if created:
+            print("created  " + email(handle))
+        else:
+            existing.append(handle)
 
     with psycopg.connect(settings.database_url, prepare_threshold=None) as conn:
         def profile_id(handle: str):
@@ -84,6 +88,11 @@ def main() -> None:
             if row is None:
                 sys.exit(f"No profile for {email(handle)}. Did the migration (handle_new_user trigger) run?")
             return row[0]
+
+        # Existing demo users get their password reset, so it always matches DEMO_PASSWORD.
+        for handle in existing:
+            admin_api.set_password(str(profile_id(handle)), password)
+            print("exists   " + email(handle) + " (password reset to DEMO_PASSWORD)")
 
         conn.execute("update public.profiles set role = 'admin' where id = %s", (profile_id(ADMIN[0]),))
         teacher_ids = []

@@ -64,6 +64,10 @@ class SupabaseAdmin:
         res.raise_for_status()
         return res.json()
 
+    def set_password(self, user_id: str, password: str) -> None:
+        """Resets a user's password (and confirms their email) so demo logins always match DEMO_PASSWORD."""
+        self.client.put(f"/admin/users/{user_id}", json={"password": password, "email_confirm": True}).raise_for_status()
+
     def delete_user(self, user_id: str) -> None:
         self.client.delete(f"/admin/users/{user_id}").raise_for_status()
 
@@ -76,8 +80,21 @@ def password_sign_in(url: str, public_key: str, email: str, password: str) -> di
         json={"email": email, "password": password},
         timeout=20,
     )
+    if res.status_code == 400:
+        try:
+            reason = res.json().get("msg") or res.json().get("error_description") or res.text
+        except ValueError:
+            reason = res.text
+        raise SignInError(
+            f"Could not sign in as {email}: {reason}. If DEMO_PASSWORD in backend/.env changed since the demo users "
+            "were created, run `python -m scripts.seed_demo` again: it resets their passwords to DEMO_PASSWORD."
+        )
     res.raise_for_status()
     return res.json()
+
+
+class SignInError(RuntimeError):
+    pass
 
 
 def sign_out(url: str, public_key: str, access_token: str) -> int:

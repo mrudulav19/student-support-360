@@ -20,6 +20,25 @@ from scripts.supabase_http import SupabaseAdmin, env, key_headers, password_sign
 
 results: list[tuple[str, bool, str]] = []
 
+TIMEOUT = httpx.Timeout(30.0, connect=10.0)
+
+
+class RetryingClient(httpx.Client):
+    """Retries a request once after a network error (timeout, dropped connection).
+
+    The error message names the request, so a failure shows which service hung.
+    """
+
+    def request(self, method, url, *args, **kwargs):  # type: ignore[override]
+        try:
+            return super().request(method, url, *args, **kwargs)
+        except httpx.TransportError:
+            pass
+        try:
+            return super().request(method, url, *args, **kwargs)
+        except httpx.TransportError as exc:
+            raise RuntimeError(f"{method} {self.build_request(method, url).url} failed twice: {type(exc).__name__} {exc}") from exc
+
 
 def check(name: str, fn: Callable[[], object]) -> None:
     try:
@@ -36,8 +55,8 @@ def main() -> None:
     public_key = env("SUPABASE_PUBLISHABLE_KEY", "SUPABASE_ANON_KEY", "VITE_SUPABASE_PUBLISHABLE_KEY")
     service_key = env("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY")
     password = env("DEMO_PASSWORD")
-    api = httpx.Client(base_url=env("API_URL", default="http://localhost:8000").rstrip("/"), timeout=20)
-    rest = httpx.Client(base_url=f"{url}/rest/v1", timeout=20)
+    api = RetryingClient(base_url=env("API_URL", default="http://localhost:8000").rstrip("/"), timeout=TIMEOUT)
+    rest = RetryingClient(base_url=f"{url}/rest/v1", timeout=TIMEOUT)
     admin_api = SupabaseAdmin(url, service_key)
 
     def bearer(token: str) -> dict[str, str]:
@@ -85,12 +104,13 @@ def main() -> None:
         check("RLS: student reads only own student record",
               lambda: len(rest.get("/students", params={"select": "id"}, headers=rest_as(token)).json()) == 1)
 
-        def cannot_escalate():
+        def escalation_refused():
             res = rest.patch("/profiles", params={"id": f"eq.{temp_user['id']}"}, json={"role": "admin"},
-                             headers=rest_as(token) | {"Prefer": "return=representation"})
-            role_now = api.get("/api/me", headers=bearer(token)).json()["role"]
-            return (res.status_code >= 400 and role_now == "student", f"HTTP {res.status_code}, role {role_now}")
-        check("RLS: student cannot make themselves an administrator", cannot_escalate)
+                             headers=rest_as(token) | {"Prefer": "return=minimal"})
+            return (res.status_code >= 400, f"HTTP {res.status_code}: {res.text[:160]}")
+        check("RLS: student cannot make themselves an administrator (request refused)", escalation_refused)
+        check("RLS: role is still student after the attempt",
+              lambda: api.get("/api/me", headers=bearer(token)).json()["role"] == "student")
 
         def anon_blocked():
             res = rest.get("/profiles", params={"select": "id"}, headers=rest_as(None))

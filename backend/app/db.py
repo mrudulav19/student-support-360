@@ -22,8 +22,22 @@ class Database:
             min_size=min_size,
             max_size=max_size,
             open=False,
-            # prepare_threshold=None keeps it compatible with Supabase's transaction pooler.
-            kwargs={"prepare_threshold": None, "row_factory": dict_row},
+            # Hosted poolers and home routers drop idle connections silently. Check each
+            # connection before handing it out, recycle idle ones early, and use TCP
+            # keepalives so a dead connection fails fast instead of hanging a request.
+            check=ConnectionPool.check_connection,
+            max_idle=120,
+            timeout=15,
+            kwargs={
+                # prepare_threshold=None keeps it compatible with Supabase's transaction pooler.
+                "prepare_threshold": None,
+                "row_factory": dict_row,
+                "connect_timeout": 10,
+                "keepalives": 1,
+                "keepalives_idle": 30,
+                "keepalives_interval": 10,
+                "keepalives_count": 3,
+            },
         )
 
     def open(self) -> None:
@@ -42,6 +56,7 @@ class Database:
                     " set_config('request.jwt.claim.role', 'authenticated', true)",
                     (json.dumps(claims), str(claims["sub"])),
                 )
+                conn.execute("set local statement_timeout = '15s'")
                 conn.execute("set local role authenticated")
                 yield conn
 

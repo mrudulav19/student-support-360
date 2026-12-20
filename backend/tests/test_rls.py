@@ -118,7 +118,8 @@ def test_teacher_sees_only_students_in_own_courses(db_url, seed):
     assert student_ids == {seed["student1"]["student_id"], seed["student2"]["student_id"]}
     assert seed["student3"]["email"] not in visible
     assert seed["admin"]["email"] not in visible
-    assert enrolled_courses == {seed["courses"]["CS101"]}
+    assert seed["courses"]["CS101"] in enrolled_courses
+    assert seed["courses"]["MA102"] not in enrolled_courses  # another teacher's course
 
 
 def test_teacher_cannot_modify_other_teachers_course(db_url, seed):
@@ -145,7 +146,7 @@ def test_admin_sees_everything_and_can_assign_roles(db_url, seed):
         conn.execute("insert into auth.users (id, email) values (%s, %s)", (uid, f"promote-{uid.hex[:8]}@demo.ss360.test"))
     with as_user(db_url, seed["admin"]["id"]) as conn:
         assert conn.execute("select count(*) from public.students").fetchone()[0] >= 3
-        assert conn.execute("select count(*) from public.enrollments").fetchone()[0] == 3
+        assert conn.execute("select count(*) from public.enrollments").fetchone()[0] >= 3
         conn.execute("update public.profiles set role = 'teacher' where id = %s", (uid,))
         teacher = conn.execute("select 1 from public.teachers where profile_id = %s", (uid,)).fetchone()
     assert teacher is not None

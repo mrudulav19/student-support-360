@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { BookOpen, CalendarDays, IdCard, Layers } from 'lucide-react'
 import { useAuth } from '../../auth/context'
 import { Alert, Card, EmptyState, PageHeader, Spinner, StatCard } from '../../components/ui'
@@ -11,7 +12,17 @@ export function StudentDashboard() {
 
   return (
     <>
-      <PageHeader title={`Hello, ${profile?.full_name?.split(' ')[0] || 'Student'}`} description="Your student record and courses" />
+      <PageHeader
+        title={`Hello, ${profile?.full_name?.split(' ')[0] || 'Student'}`}
+        description="Your student record and courses"
+        actions={
+          student && (
+            <Link to={`/students/${student.id}`} className="text-sm font-medium text-indigo-600 hover:text-indigo-700">
+              View my full academic record →
+            </Link>
+          )
+        }
+      />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Student ID" value={<span className="text-lg">{student?.student_code ?? '—'}</span>} icon={IdCard} />
         <StatCard label="Semester" value={student?.semester ?? '—'} icon={Layers} />

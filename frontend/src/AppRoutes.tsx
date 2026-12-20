@@ -1,15 +1,27 @@
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes, useParams } from 'react-router'
 import { HomeRedirect, PublicOnly, RequireAuth, RequireRole } from './auth/guards'
 import { AppLayout } from './components/AppLayout'
 import { AdminDashboard } from './pages/admin/AdminDashboard'
 import { UserManagementPage } from './pages/admin/UserManagementPage'
+import { AssignmentPage } from './pages/academics/AssignmentPage'
+import { ExamPage } from './pages/academics/ExamPage'
+import { CourseDetailPage } from './pages/courses/CourseDetailPage'
+import { CoursesPage } from './pages/courses/CoursesPage'
+import { SemestersPage } from './pages/courses/SemestersPage'
+import { MyAssignmentsPage, MyAttendancePage, MyExamsPage } from './pages/student/MyRecordsPages'
+import { StudentDirectoryPage } from './pages/students/StudentDirectoryPage'
+import { StudentProfilePage } from './pages/students/StudentProfilePage'
 import { LoginPage } from './pages/LoginPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { SignupPage } from './pages/SignupPage'
 import { NotFoundPage, UnauthorizedPage } from './pages/StatusPages'
 import { StudentDashboard } from './pages/student/StudentDashboard'
-import { CourseRosterPage } from './pages/teacher/CourseRosterPage'
 import { TeacherDashboard } from './pages/teacher/TeacherDashboard'
+
+function LegacyRosterRedirect() {
+  const { courseId = '' } = useParams()
+  return <Navigate to={`/courses/${courseId}`} replace />
+}
 
 export function AppRoutes() {
   return (
@@ -26,13 +38,25 @@ export function AppRoutes() {
           <Route element={<RequireRole roles={['admin']} />}>
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/admin/users" element={<UserManagementPage />} />
+            <Route path="/semesters" element={<SemestersPage />} />
           </Route>
           <Route element={<RequireRole roles={['teacher']} />}>
             <Route path="/teacher" element={<TeacherDashboard />} />
-            <Route path="/teacher/courses/:courseId" element={<CourseRosterPage />} />
+            <Route path="/teacher/courses/:courseId" element={<LegacyRosterRedirect />} />
           </Route>
+          <Route element={<RequireRole roles={['admin', 'teacher']} />}>
+            <Route path="/students" element={<StudentDirectoryPage />} />
+            <Route path="/courses" element={<CoursesPage />} />
+            <Route path="/courses/:courseId" element={<CourseDetailPage />} />
+            <Route path="/assignments/:assignmentId" element={<AssignmentPage />} />
+            <Route path="/exams/:examId" element={<ExamPage />} />
+          </Route>
+          <Route path="/students/:studentId" element={<StudentProfilePage />} />
           <Route element={<RequireRole roles={['student']} />}>
             <Route path="/student" element={<StudentDashboard />} />
+            <Route path="/my/assignments" element={<MyAssignmentsPage />} />
+            <Route path="/my/attendance" element={<MyAttendancePage />} />
+            <Route path="/my/exams" element={<MyExamsPage />} />
           </Route>
         </Route>
       </Route>

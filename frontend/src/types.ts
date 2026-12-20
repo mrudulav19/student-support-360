@@ -67,3 +67,239 @@ export interface RosterEntry {
   account_status: string
   enrollment_status: string
 }
+
+// ---------------------------------------------------------------------------
+// Milestone 2: academic records
+// ---------------------------------------------------------------------------
+export type AccountStatus = 'active' | 'inactive' | 'suspended' | 'graduated'
+export const ACCOUNT_STATUSES: AccountStatus[] = ['active', 'inactive', 'suspended', 'graduated']
+
+export type TermStatus = 'upcoming' | 'active' | 'completed'
+export const TERM_STATUSES: TermStatus[] = ['upcoming', 'active', 'completed']
+
+export type SubmissionStatus = 'not_submitted' | 'submitted' | 'late' | 'graded'
+export const SUBMISSION_STATUSES: SubmissionStatus[] = ['not_submitted', 'submitted', 'late', 'graded']
+export const SUBMISSION_LABELS: Record<SubmissionStatus, string> = {
+  not_submitted: 'Not Submitted',
+  submitted: 'Submitted',
+  late: 'Late Submission',
+  graded: 'Graded',
+}
+
+export type AttendanceStatus = 'present' | 'absent' | 'leave'
+export const ATTENDANCE_STATUSES: AttendanceStatus[] = ['present', 'absent', 'leave']
+
+export interface StudentListItem {
+  id: string
+  student_code: string
+  full_name: string
+  email: string | null
+  program: string
+  department: string
+  semester: number | null
+  enrollment_year: number | null
+  account_status: AccountStatus
+  has_account: boolean
+}
+
+export interface AcademicSummary {
+  total_assignments: number
+  submitted_assignments: number
+  missing_assignments: number
+  late_submissions: number
+  assignment_average: number | null
+  attendance_sessions: number
+  present: number
+  absent: number
+  leave: number
+  attendance_percentage: number | null
+  exams_taken: number
+  exam_average: number | null
+}
+
+export interface EnrolledCourse {
+  id: string
+  code: string
+  title: string
+  teacher_name: string | null
+  enrollment_status: string
+}
+
+export interface StudentDetail extends StudentListItem {
+  courses: EnrolledCourse[]
+  summary: AcademicSummary
+  can_edit: boolean
+}
+
+export interface Term {
+  id: string
+  name: string
+  start_date: string
+  end_date: string
+  status: TermStatus
+  course_count: number
+}
+
+export interface Course {
+  id: string
+  code: string
+  title: string
+  department: string
+  semester: number | null
+  credits: number
+  teacher_id: string | null
+  teacher_name: string | null
+  term_id: string | null
+  term_name: string | null
+  enrolled_count: number
+  can_manage: boolean
+}
+
+export interface TeacherOption {
+  id: string
+  full_name: string
+  email: string
+  department: string
+  designation: string
+}
+
+export interface RosterStudent {
+  student_id: string
+  student_code: string
+  full_name: string
+  email: string | null
+  semester: number | null
+  account_status: string
+  enrollment_status: string
+}
+
+export interface Assignment {
+  id: string
+  course_id: string
+  course_code: string
+  title: string
+  description: string
+  max_marks: number
+  due_at: string
+  enrolled: number
+  submitted: number
+  late: number
+  graded: number
+  missing: number
+  average_percentage: number | null
+}
+
+export interface Submission {
+  student_id: string
+  student_code: string
+  full_name: string
+  status: SubmissionStatus
+  submitted_at: string | null
+  is_late: boolean
+  marks_obtained: number | null
+  percentage: number | null
+  teacher_comments: string
+}
+
+export interface AssignmentDetail extends Assignment {
+  submissions: Submission[]
+  can_manage: boolean
+}
+
+export interface StudentAssignment {
+  id: string
+  course_id: string
+  course_code: string
+  course_title: string
+  title: string
+  max_marks: number
+  due_at: string
+  status: SubmissionStatus
+  is_missing: boolean
+  is_late: boolean
+  submitted_at: string | null
+  marks_obtained: number | null
+  percentage: number | null
+  teacher_comments: string
+}
+
+export interface AttendanceSheetRow {
+  student_id: string
+  student_code: string
+  full_name: string
+  status: AttendanceStatus | null
+  remarks: string
+}
+
+export interface AttendanceSheet {
+  date: string
+  rows: AttendanceSheetRow[]
+}
+
+export interface AttendanceStudentSummary {
+  student_id: string
+  student_code: string
+  full_name: string
+  present: number
+  absent: number
+  leave: number
+  percentage: number | null
+}
+
+export interface AttendanceDay {
+  date: string
+  present: number
+  absent: number
+  leave: number
+}
+
+export interface CourseAttendance {
+  students: AttendanceStudentSummary[]
+  history: AttendanceDay[]
+}
+
+export interface StudentAttendance {
+  overall_percentage: number | null
+  courses: { course_id: string; course_code: string; course_title: string; present: number; absent: number; leave: number; percentage: number | null }[]
+  records: { date: string; course_id: string; course_code: string; status: AttendanceStatus; remarks: string }[]
+}
+
+export interface Exam {
+  id: string
+  course_id: string
+  course_code: string
+  subject: string
+  name: string
+  max_marks: number
+  exam_date: string
+  results_entered: number
+  enrolled: number
+  average_percentage: number | null
+}
+
+export interface ExamResultRow {
+  student_id: string
+  student_code: string
+  full_name: string
+  marks_obtained: number | null
+  percentage: number | null
+  remarks: string
+}
+
+export interface ExamDetail extends Exam {
+  results: ExamResultRow[]
+  can_manage: boolean
+}
+
+export interface StudentExamResult {
+  exam_id: string
+  course_id: string
+  course_code: string
+  subject: string
+  name: string
+  exam_date: string
+  max_marks: number
+  marks_obtained: number | null
+  percentage: number | null
+  remarks: string
+}

@@ -20,7 +20,7 @@ def stats(user: AdminUser, db: Database = Depends(get_db)) -> AdminStats:
               (select count(*) from public.profiles) as total_users,
               (select count(*) from public.profiles where role = 'admin') as admins,
               (select count(*) from public.profiles where role = 'teacher') as teachers,
-              (select count(*) from public.profiles where role = 'student') as students,
+              (select count(*) from public.students s where public.student_record_active(s.profile_id)) as students,
               (select count(*) from public.courses) as courses,
               (select count(*) from public.enrollments) as enrollments
             """

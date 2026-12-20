@@ -2,6 +2,10 @@ import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import {
   BookOpen,
+  BookOpenCheck,
+  CalendarCheck,
+  CalendarRange,
+  ClipboardList,
   GraduationCap,
   LayoutDashboard,
   LogOut,
@@ -25,10 +29,21 @@ interface NavItem {
 const NAV_ITEMS: Record<Role, NavItem[]> = {
   admin: [
     { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/students', label: 'Students', icon: GraduationCap },
+    { to: '/courses', label: 'Courses', icon: BookOpen },
+    { to: '/semesters', label: 'Semesters', icon: CalendarRange },
     { to: '/admin/users', label: 'Users & roles', icon: Users },
   ],
-  teacher: [{ to: '/teacher', label: 'My courses', icon: BookOpen }],
-  student: [{ to: '/student', label: 'Dashboard', icon: LayoutDashboard, end: true }],
+  teacher: [
+    { to: '/teacher', label: 'My courses', icon: BookOpen },
+    { to: '/students', label: 'My students', icon: GraduationCap },
+  ],
+  student: [
+    { to: '/student', label: 'Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/my/assignments', label: 'Assignments', icon: ClipboardList },
+    { to: '/my/attendance', label: 'Attendance', icon: CalendarCheck },
+    { to: '/my/exams', label: 'Examinations', icon: BookOpenCheck },
+  ],
 }
 
 export function AppLayout() {

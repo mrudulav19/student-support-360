@@ -29,7 +29,7 @@ export function TeacherDashboard() {
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {courses.map((course) => (
-                <Link key={course.id} to={`/teacher/courses/${course.id}`} className="group">
+                <Link key={course.id} to={`/courses/${course.id}`} className="group">
                   <Card className="h-full transition group-hover:border-indigo-300 group-hover:shadow">
                     <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">{course.code}</p>
                     <h2 className="mt-1 font-semibold text-slate-900">{course.title}</h2>
@@ -39,7 +39,7 @@ export function TeacherDashboard() {
                         .join(' · ')}
                     </p>
                     <p className="mt-3 flex items-center gap-1.5 text-sm text-slate-700">
-                      <GraduationCap className="h-4 w-4" aria-hidden /> {course.enrolled_count ?? 0} students · View roster →
+                      <GraduationCap className="h-4 w-4" aria-hidden /> {course.enrolled_count ?? 0} students · Manage course →
                     </p>
                   </Card>
                 </Link>

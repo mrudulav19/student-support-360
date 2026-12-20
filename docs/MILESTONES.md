@@ -2,8 +2,8 @@
 
 | # | Milestone | Status |
 | --- | --- | --- |
-| 1 | Project setup and authentication | ✅ Built and tested locally; awaiting live-Supabase check and approval |
-| 2 | Student management and academic records | ⏳ Not started |
+| 1 | Project setup and authentication | ✅ Complete (live check 17/17 on 2026-12-20) |
+| 2 | Student management and academic records | ✅ Built and tested locally; awaiting live check and approval |
 | 3 | Student academic dashboard and analytics | ⏳ Not started |
 | 4 | Early warning and intervention engine | ⏳ Not started |
 | 5 | Mental health counselling and wellbeing support | ⏳ Not started |
@@ -46,5 +46,37 @@
 
 ### Known gaps / notes
 
-- Course, enrollment and student-detail editing screens are Milestone 2 scope; Milestone 1 seeds them with `scripts/seed_demo.py`.
-- Production bundle is ~515 kB (one chunk); route-level code splitting is planned for Milestone 8.
+- Production bundle is ~550 kB (one chunk); route-level code splitting is planned for Milestone 8.
+
+## Milestone 2: Student management and academic records
+
+Rules and formulas: [ACADEMIC_RULES.md](ACADEMIC_RULES.md). Migration: `supabase/migrations/20261220000000_academic_records.sql`.
+
+| Task | Status | Where |
+| --- | --- | --- |
+| Student directory (search; filter by department, semester, status) | ✅ | `pages/students/StudentDirectoryPage.tsx`, `GET /api/students` |
+| Add, edit and view student profiles (all 8 fields) | ✅ | `StudentFormModal.tsx`, `StudentProfilePage.tsx`, `/api/students` |
+| Course and semester management, teacher assignment, enrollments | ✅ | `pages/courses/*`, `/api/courses`, `/api/terms`, `/api/courses/{id}/enrollments` |
+| Assignment management (title, course, max marks, deadline) | ✅ | `CourseAssignmentsTab.tsx`, `AssignmentPage.tsx`, `/api/assignments` |
+| Submission tracking (Not Submitted / Submitted / Late / Graded, marks, comments) | ✅ | `AssignmentPage.tsx`, `PUT /api/assignments/{id}/submissions/{student}` |
+| Attendance: daily Present / Absent / Leave, percentage, history | ✅ | `CourseAttendanceTab.tsx`, `/api/courses/{id}/attendance` |
+| Examinations: name, subject, max marks, marks, percentage, remarks | ✅ | `CourseExamsTab.tsx`, `ExamPage.tsx`, `/api/exams` |
+| Student views of own assignments, attendance and exams | ✅ | `pages/student/MyRecordsPages.tsx` |
+| All modules on PostgreSQL with RLS | ✅ | migration + `backend/tests/test_m2_records.py` |
+
+### Completion tests
+
+| Test | Automated coverage | Live Supabase check |
+| --- | --- | --- |
+| Create, update and view students | `test_admin_creates_views_and_updates_a_student`, validation and duplicate tests, `records.test.tsx` | `verify_milestone2.py` |
+| Create assignments and record submissions | `test_assignment_lifecycle_and_submission_statuses`, `test_moving_deadline_recalculates_late_flags`, `records.test.tsx` | `verify_milestone2.py` |
+| Record attendance and calculate percentages | `test_attendance_recording_and_percentages`, `records.test.tsx` | `verify_milestone2.py` |
+| Enter examination results | `test_exam_results_and_percentages`, `records.test.tsx` | `verify_milestone2.py` |
+| Data persists after refreshing | every API test reads back in a new request/transaction | `verify_milestone2.py` |
+| Role-based access to academic records | `test_*permissions*`, `test_directory_scoped_by_role`, `test_students_cannot_write_academic_records`, `test_students_and_other_teachers_cannot_read_others_records`, `records.test.tsx` | `verify_milestone2.py` (API and Supabase REST) |
+
+### Design decisions
+
+- Student records no longer need a login; a confirmed sign-up with the same email links the account.
+- Teachers (not students) record submissions. Students see their status, marks and comments.
+- Attendance percentage excludes approved leave.

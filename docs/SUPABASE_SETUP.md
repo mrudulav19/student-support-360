@@ -32,11 +32,20 @@ cd student-support-360
    - **Plan:** Free.
 4. Click **Create new project** and wait 1–2 minutes until the dashboard is ready.
 
-## Step 3: Create the database tables (run the migration)
+## Step 3: Create the database tables (run the migrations)
+
+The `supabase/migrations/` folder holds one file per milestone. Run each one **once, oldest first**:
+
+| File | Milestone |
+| --- | --- |
+| `20261218000000_initial_schema.sql` | 1: accounts, roles, courses |
+| `20261220000000_academic_records.sql` | 2: student records, semesters, assignments, attendance, exams |
+
+For each file:
 
 1. In the left sidebar, open **SQL Editor**.
 2. Click **New query**.
-3. On your computer, open `supabase/migrations/20261218000000_initial_schema.sql` in any text editor, select everything and copy it.
+3. On your computer, open the file in any text editor, select everything and copy it.
 4. Paste it into the SQL Editor and click **Run**.
 5. You should see *Success. No rows returned*.
 6. Check: open **Table Editor** in the sidebar. You should see `profiles`, `students`, `teachers`, `courses` and `enrollments`, each marked as having RLS enabled.
@@ -143,15 +152,16 @@ This creates synthetic accounts, all with the password you set in `DEMO_PASSWORD
 
 It also creates 1 more teacher, 5 more students, 4 courses and their enrollments.
 
-## Step 9: Run the Milestone 1 completion tests
+## Step 9: Run the completion tests
 
 In the same second terminal:
 
 ```bash
 python -m scripts.verify_milestone1
+python -m scripts.verify_milestone2
 ```
 
-Each line prints `PASS` or `FAIL`, ending with something like `16/16 checks passed`.
+Each line prints `PASS` or `FAIL`. They should end with `17/17 checks passed` and `15/15 checks passed`.
 If anything fails, copy the whole output and send it over.
 
 ## Step 10: Start the app and try it

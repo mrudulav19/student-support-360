@@ -1,15 +1,25 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-import psycopg
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 
 from app.auth import TokenVerifier
 from app.config import Settings, get_settings
 from app.db import Database
-from app.routers import admin, health, me, student, teacher
+from app.errors import register_error_handlers
+from app.routers import (
+    admin,
+    assignments,
+    attendance,
+    courses,
+    exams,
+    health,
+    me,
+    student,
+    students,
+    teacher,
+)
 
 
 def create_app(settings: Settings | None = None, db: Database | None = None) -> FastAPI:
@@ -41,11 +51,20 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         allow_headers=["Authorization", "Content-Type"],
     )
 
-    @app.exception_handler(psycopg.errors.InsufficientPrivilege)
-    async def insufficient_privilege(_: Request, __: Exception) -> JSONResponse:
-        return JSONResponse(status_code=status.HTTP_403_FORBIDDEN, content={"detail": "Not permitted"})
+    register_error_handlers(app)
 
-    for router in (health.router, me.router, admin.router, teacher.router, student.router):
+    for router in (
+        health.router,
+        me.router,
+        admin.router,
+        teacher.router,
+        student.router,
+        students.router,
+        courses.router,
+        assignments.router,
+        attendance.router,
+        exams.router,
+    ):
         app.include_router(router, prefix="/api")
     return app
 

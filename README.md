@@ -2,7 +2,7 @@
 
 A full-stack academic performance and early intervention platform for students, teachers and administrators.
 
-> **Status:** Milestone 1 of 8 (project setup and authentication). See [docs/MILESTONES.md](docs/MILESTONES.md).
+> **Status:** Milestone 2 of 8 (student management and academic records). See [docs/MILESTONES.md](docs/MILESTONES.md).
 > All data in this repository is synthetic. Never commit real student records, credentials or secrets.
 
 ## Stack
@@ -23,7 +23,7 @@ Browser (React) ──sign up / sign in──▶ Supabase Auth
 FastAPI ──verifies JWT (JWKS)──▶ runs every query as the `authenticated`
       │                          role with the user's claims, so RLS applies
       ▼
-Supabase PostgreSQL (profiles, students, teachers, courses, enrollments + RLS)
+Supabase PostgreSQL (students, courses, semesters, assignments, attendance, exams + RLS)
 ```
 
 - **Roles** (`admin`, `teacher`, `student`) live in `public.profiles.role`. Every sign-up becomes a **student**. Roles are never read from sign-up metadata; only an administrator can change them.
@@ -59,7 +59,7 @@ student-support-360/
 ### 1. Supabase project (free tier)
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. **SQL Editor** → paste and run `supabase/migrations/20261218000000_initial_schema.sql`.
+2. **SQL Editor** → paste and run each file in `supabase/migrations/`, oldest first.
 3. **Authentication → Sign In / Providers → Email:** enabled. For local development you may turn off *Confirm email*; with it on, new users must click the emailed link before signing in.
 4. **Authentication → URL Configuration:** Site URL `http://localhost:5173`.
 5. Collect from **Project Settings → API Keys** / **Connect**: project URL, publishable key, secret key (scripts only) and the *Session pooler* connection string.
@@ -84,7 +84,7 @@ cd backend && source .venv/bin/activate
 python -m scripts.seed_demo
 ```
 
-Creates one administrator, two teachers, six students, four courses and their enrollments, all at `@example.com`, with the password set in `DEMO_PASSWORD`. Safe to re-run.
+Creates one administrator, two teachers, six students, a semester, four courses, enrollments and four weeks of assignments, attendance and exam results, all at `@example.com`, with the password set in `DEMO_PASSWORD`. Safe to re-run.
 
 **First administrator without the seed script:** sign up in the app, then run in the SQL Editor:
 
@@ -114,24 +114,33 @@ TEST_DATABASE_ADMIN_URL=postgresql://postgres@127.0.0.1:5432/postgres python -m 
 cd frontend
 npm run lint && npm test && npm run build
 
-# Milestone 1 completion tests against your live Supabase project (API must be running, seed first)
-cd backend && python -m scripts.verify_milestone1
+# Completion tests against your live Supabase project (API must be running, seed first)
+cd backend && python -m scripts.verify_milestone1 && python -m scripts.verify_milestone2
 ```
 
 The backend tests create a throwaway `ss360_test` database, load a small stub of Supabase's `auth` schema and roles (`supabase/tests/supabase_stub.sql`), apply the real migrations and test RLS as the `anon` and `authenticated` roles.
 
-## API (Milestone 1)
+## API
+
+Interactive docs: `http://localhost:8000/api/docs`. Rules behind the numbers: [docs/ACADEMIC_RULES.md](docs/ACADEMIC_RULES.md).
 
 | Method | Path | Access |
 | --- | --- | --- |
 | GET | `/api/health` | Public |
-| GET / PATCH | `/api/me` | Any signed-in user (PATCH: own full name only) |
-| GET | `/api/admin/stats` | Administrator |
-| GET | `/api/admin/users?role=&search=` | Administrator |
-| PATCH | `/api/admin/users/{id}/role` | Administrator (not own role) |
-| GET | `/api/teacher/courses` | Teacher |
-| GET | `/api/teacher/courses/{id}/students` | Teacher of that course |
-| GET | `/api/student/courses` | Student |
+| GET / PATCH | `/api/me` | Signed in (PATCH: own name) |
+| GET | `/api/admin/stats`, `/api/admin/users` · PATCH `/api/admin/users/{id}/role` | Administrator |
+| GET | `/api/students` | Administrator (all), teacher (own students) |
+| POST · PATCH | `/api/students`, `/api/students/{id}` | Administrator |
+| GET | `/api/students/{id}` and `/assignments`, `/attendance`, `/exams` | Administrator, the student's teachers, the student |
+| GET · POST · PUT · DELETE | `/api/terms` | Read: signed in. Write: administrator |
+| GET · POST · PATCH · DELETE | `/api/courses`, `/api/courses/{id}` | Read: scoped by role. Write: administrator |
+| GET · POST · DELETE | `/api/courses/{id}/students`, `/api/courses/{id}/enrollments` | Course teacher (read), administrator |
+| GET · POST | `/api/courses/{id}/assignments` | Read: course members. Write: course teacher, administrator |
+| GET · PATCH · DELETE | `/api/assignments/{id}` · PUT `/api/assignments/{id}/submissions/{student}` | Course teacher, administrator |
+| GET · PUT · DELETE | `/api/courses/{id}/attendance` · GET `/attendance/summary` | Course teacher, administrator |
+| GET · POST | `/api/courses/{id}/exams` | Read: course members. Write: course teacher, administrator |
+| GET · PATCH · DELETE | `/api/exams/{id}` · PUT/DELETE `/api/exams/{id}/results/{student}` | Course teacher, administrator |
+| GET | `/api/teacher/courses`, `/api/student/courses` | Teacher, student |
 
 ## Privacy and security
 

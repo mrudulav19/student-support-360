@@ -1,14 +1,33 @@
+import re
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+ENV_FILE = BACKEND_DIR / ".env"
+
+_API_SUFFIX = re.compile(r"/(rest|auth|storage|realtime|functions)/v1/?.*$")
+
+
+def normalize_supabase_url(value: str) -> str:
+    """Accepts the project URL even when pasted with an API path such as /rest/v1/."""
+    url = value.strip().rstrip("/")
+    url = _API_SUFFIX.sub("", url).rstrip("/")
+    if not re.match(r"^https?://[^/\s]+$", url):
+        raise ValueError(
+            f"SUPABASE_URL should look like https://<project-ref>.supabase.co (got {value!r})"
+        )
+    return url
+
+
 class Settings(BaseSettings):
     """Runtime configuration, read from environment variables or backend/.env."""
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(env_file=ENV_FILE, env_file_encoding="utf-8", extra="ignore")
 
     environment: str = "development"
     supabase_url: str = Field(..., description="https://<project-ref>.supabase.co")
@@ -21,8 +40,8 @@ class Settings(BaseSettings):
 
     @field_validator("supabase_url")
     @classmethod
-    def strip_trailing_slash(cls, value: str) -> str:
-        return value.rstrip("/")
+    def clean_supabase_url(cls, value: str) -> str:
+        return normalize_supabase_url(value)
 
     @field_validator("cors_origins", mode="before")
     @classmethod

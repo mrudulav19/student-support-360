@@ -2,18 +2,43 @@
 
 import os
 import sys
+from pathlib import Path
 
 import httpx
+from dotenv import dotenv_values
+
+from app.config import ENV_FILE, normalize_supabase_url
 
 
-def env(name: str, *alternatives: str, required: bool = True, default: str | None = None) -> str:
-    for key in (name, *alternatives):
-        value = os.environ.get(key, "").strip()
-        if value:
-            return value
-    if required and default is None:
-        sys.exit(f"Missing environment variable: {name}")
-    return default or ""
+def load_env_file(path: Path = ENV_FILE) -> dict[str, str]:
+    """Values from backend/.env (empty if the file does not exist)."""
+    if not path.is_file():
+        return {}
+    return {k: v for k, v in dotenv_values(path).items() if v is not None}
+
+
+def env(name: str, *alternatives: str, required: bool = True, default: str | None = None,
+        env_file: Path = ENV_FILE) -> str:
+    """Reads a setting. Real environment variables win over backend/.env."""
+    file_values = load_env_file(env_file)
+    for source in (os.environ, file_values):
+        for key in (name, *alternatives):
+            value = (source.get(key) or "").strip()
+            if value:
+                return value
+    if default is not None:
+        return default
+    if required:
+        sys.exit(f"Missing setting: {name}. Add it to {env_file} or set it as an environment variable.")
+    return ""
+
+
+def supabase_url(env_file: Path = ENV_FILE) -> str:
+    raw = env("SUPABASE_URL", "VITE_SUPABASE_URL", env_file=env_file)
+    try:
+        return normalize_supabase_url(raw)
+    except ValueError as exc:
+        sys.exit(str(exc))
 
 
 def key_headers(key: str) -> dict[str, str]:

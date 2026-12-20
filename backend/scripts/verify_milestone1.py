@@ -16,7 +16,7 @@ from collections.abc import Callable
 import httpx
 
 from scripts.seed_demo import ADMIN, email
-from scripts.supabase_http import SupabaseAdmin, env, key_headers, password_sign_in, sign_out
+from scripts.supabase_http import SupabaseAdmin, env, key_headers, password_sign_in, sign_out, supabase_url
 
 results: list[tuple[str, bool, str]] = []
 
@@ -32,7 +32,7 @@ def check(name: str, fn: Callable[[], object]) -> None:
 
 
 def main() -> None:
-    url = env("SUPABASE_URL").rstrip("/")
+    url = supabase_url()
     public_key = env("SUPABASE_PUBLISHABLE_KEY", "SUPABASE_ANON_KEY", "VITE_SUPABASE_PUBLISHABLE_KEY")
     service_key = env("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY")
     password = env("DEMO_PASSWORD")

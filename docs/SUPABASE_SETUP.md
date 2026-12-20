@@ -191,3 +191,5 @@ Sign out and back in.
 | *Email not confirmed* when signing in | Turn off **Confirm email** (Step 4), or click the link in the email. |
 | Seed script: *No profile for …* | The migration (Step 3) didn't run completely. |
 | *password authentication failed* | Wrong database password in `DATABASE_URL`. |
+| *Missing setting: …* from a script | Add that value to `backend/.env` (the scripts read it automatically) and run the script from the `backend` folder. |
+| `SUPABASE_URL` copied with `/rest/v1/` on the end | Fine: the app and scripts strip it. The value should be just `https://<project-ref>.supabase.co`. |

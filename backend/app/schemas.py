@@ -486,3 +486,160 @@ class StudentExamResult(BaseModel):
     marks_obtained: float | None
     percentage: float | None
     remarks: str
+
+
+# ---------------------------------------------------------------------------
+# Milestone 3: dashboard analytics
+# ---------------------------------------------------------------------------
+
+
+class FilterCourse(BaseModel):
+    id: UUID
+    code: str
+    title: str
+    term_id: UUID | None
+
+
+class FilterTerm(BaseModel):
+    id: UUID
+    name: str
+
+
+class AnalyticsFilters(BaseModel):
+    courses: list[FilterCourse]
+    terms: list[FilterTerm]
+
+
+class UpcomingDeadline(BaseModel):
+    assignment_id: UUID
+    title: str
+    course_code: str
+    due_at: datetime
+    max_marks: float
+    status: str
+
+
+class AssignmentPoint(BaseModel):
+    assignment_id: UUID
+    title: str
+    course_code: str
+    due_at: datetime
+    status: str
+    percentage: float | None
+
+
+class AttendancePoint(BaseModel):
+    week_start: Date
+    present: int
+    absent: int
+    leave: int
+    percentage: float | None
+
+
+class ExamPoint(BaseModel):
+    exam_id: UUID
+    name: str
+    course_code: str
+    exam_date: Date
+    percentage: float
+
+
+class ProgressPoint(BaseModel):
+    week_start: Date
+    assignment_average: float | None
+    exam_average: float | None
+    attendance_percentage: float | None
+    overall: float | None
+
+
+class ActivityItem(BaseModel):
+    kind: Literal["graded", "submitted", "late", "missing", "exam", "absent"]
+    date: Date
+    course_code: str
+    text: str
+
+
+PerformanceBand = Literal["good", "satisfactory", "needs_improvement"]
+
+
+class StudentDashboard(BaseModel):
+    filters: AnalyticsFilters
+    summary: AcademicSummary
+    overall_performance: float | None
+    performance_band: PerformanceBand | None
+    upcoming: list[UpcomingDeadline]
+    assignment_chart: list[AssignmentPoint]
+    attendance_trend: list[AttendancePoint]
+    exam_chart: list[ExamPoint]
+    progress: list[ProgressPoint]
+    recent_activity: list[ActivityItem]
+
+
+class ClassStats(BaseModel):
+    total_students: int
+    assignment_average: float | None
+    attendance_average: float | None
+    exam_average: float | None
+    overall_average: float | None
+    missing_assignments: int
+    students_with_missing: int
+    late_submissions: int
+    submission_rate: float | None
+    students_requiring_attention: int
+
+
+class StudentPerformance(BaseModel):
+    student_id: UUID
+    full_name: str
+    student_code: str
+    course_codes: str
+    assignment_average: float | None
+    attendance_percentage: float | None
+    exam_average: float | None
+    missing_assignments: int
+    late_submissions: int
+    overall_performance: float | None
+    performance_band: PerformanceBand | None
+    reasons: list[str]
+
+
+class MissingByAssignment(BaseModel):
+    assignment_id: UUID
+    title: str
+    course_code: str
+    due_at: datetime
+    missing: int
+    expected: int
+
+
+class ClassAssignmentPoint(BaseModel):
+    assignment_id: UUID
+    title: str
+    course_code: str
+    due_at: datetime
+    average: float | None
+    submission_rate: float | None
+
+
+class ClassExamPoint(BaseModel):
+    exam_id: UUID
+    name: str
+    course_code: str
+    exam_date: Date
+    average: float | None
+    highest: float | None
+    lowest: float | None
+    results_entered: int
+    expected: int
+
+
+class TeachingDashboard(BaseModel):
+    filters: AnalyticsFilters
+    stats: ClassStats
+    students: list[StudentPerformance]
+    missing_by_assignment: list[MissingByAssignment]
+    assignment_chart: list[ClassAssignmentPoint]
+    attendance_trend: list[AttendancePoint]
+    exam_chart: list[ClassExamPoint]
+    progress: list[ProgressPoint]
+    recent_activity: list[ActivityItem]

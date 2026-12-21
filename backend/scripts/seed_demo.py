@@ -32,18 +32,30 @@ STUDENTS = [
     ("ss360.priya.nair", "Priya Nair", "Mathematics", 3, 2025),
     ("ss360.diego.alvarez", "Diego Alvarez", "Mathematics", 1, 2026),
     ("ss360.mei.tanaka", "Mei Tanaka", "Computer Science", 5, 2024),
+    # Struggling students, so dashboards and the early-warning engine have realistic cases.
+    ("ss360.noah.fischer", "Noah Fischer", "Computer Science", 3, 2025),
+    ("ss360.aisha.khan", "Aisha Khan", "Mathematics", 3, 2025),
+    ("ss360.leo.martins", "Leo Martins", "Computer Science", 1, 2026),
+    ("ss360.zara.ahmed", "Zara Ahmed", "Mathematics", 1, 2026),
+    ("ss360.omar.haddad", "Omar Haddad", "Computer Science", 3, 2025),
 ]
 PROGRAMS = {"Computer Science": "B.Tech Computer Science", "Mathematics": "B.Sc Mathematics"}
 
-# How each synthetic student tends to perform (attendance rate, typical score %, chance of missing work).
-# Alex is deliberately struggling so later milestones have someone to flag.
+# How each synthetic student tends to perform:
+#   (attendance rate, typical score %, chance of missing work, decline)
+# "decline" lowers attendance and scores over the weeks, so trend charts show a slide.
 PROFILES = {
-    "ss360.alex.morgan": (0.62, 52, 0.45),
-    "ss360.sam.patel": (0.95, 84, 0.0),
-    "ss360.riley.chen": (0.88, 71, 0.1),
-    "ss360.priya.nair": (0.92, 78, 0.05),
-    "ss360.diego.alvarez": (0.75, 60, 0.25),
-    "ss360.mei.tanaka": (0.97, 90, 0.0),
+    "ss360.alex.morgan": (0.58, 52, 0.45, 0.15),  # low attendance, low marks, missing work, slipping
+    "ss360.sam.patel": (0.95, 84, 0.0, 0.0),
+    "ss360.riley.chen": (0.88, 71, 0.1, 0.0),
+    "ss360.priya.nair": (0.92, 78, 0.05, 0.0),
+    "ss360.diego.alvarez": (0.75, 60, 0.25, 0.0),
+    "ss360.mei.tanaka": (0.97, 90, 0.0, 0.0),
+    "ss360.noah.fischer": (0.50, 58, 0.30, 0.0),  # very low attendance
+    "ss360.aisha.khan": (0.90, 36, 0.10, 0.0),    # attends, but failing marks
+    "ss360.leo.martins": (0.70, 48, 0.65, 0.0),   # most work missing or late
+    "ss360.zara.ahmed": (0.95, 82, 0.05, 0.6),    # started well, declining fast
+    "ss360.omar.haddad": (0.68, 44, 0.40, 0.3),   # several problems at once
 }
 TERM = ("Odd Semester 2026-27", date(2026, 7, 15), date(2026, 12, 31))
 COURSES = [
@@ -54,10 +66,10 @@ COURSES = [
     ("MA201", "Linear Algebra", "Mathematics", 3, 3, 1),
 ]
 ENROLLMENTS = {
-    "CS101": ["ss360.riley.chen", "ss360.diego.alvarez"],
-    "CS201": ["ss360.alex.morgan", "ss360.sam.patel", "ss360.mei.tanaka"],
-    "MA102": ["ss360.riley.chen", "ss360.diego.alvarez"],
-    "MA201": ["ss360.alex.morgan", "ss360.sam.patel", "ss360.priya.nair"],
+    "CS101": ["ss360.riley.chen", "ss360.diego.alvarez", "ss360.leo.martins", "ss360.zara.ahmed"],
+    "CS201": ["ss360.alex.morgan", "ss360.sam.patel", "ss360.mei.tanaka", "ss360.noah.fischer", "ss360.omar.haddad"],
+    "MA102": ["ss360.riley.chen", "ss360.diego.alvarez", "ss360.leo.martins", "ss360.zara.ahmed"],
+    "MA201": ["ss360.alex.morgan", "ss360.sam.patel", "ss360.priya.nair", "ss360.aisha.khan", "ss360.omar.haddad"],
 }
 
 
@@ -143,71 +155,115 @@ def main() -> None:
     print(f"  Student:       {email(STUDENTS[0][0])}")
 
 
+ASSIGNMENT_DAYS_AGO = (24, 14, 5, -6)  # three past deadlines, one upcoming
+EXAMS = (("Unit Test 1", 21), ("Mid-term Examination", 7))
+
+
 def seed_academic_records(conn, course_ids: dict, student_ids: dict) -> None:
     """Assignments, submissions, attendance and exam results for the last few weeks.
 
-    Skips any course that already has assignments, so re-running never duplicates records.
+    Safe to re-run: a course's assignments and exams are created once, and a student's
+    records are only generated for courses where they have no attendance yet. So new
+    demo students get records in existing courses without touching anyone else's.
     """
-    rng = random.Random(360)
     today = date.today()
     now = datetime.now(timezone.utc)
     for code, course_id in course_ids.items():
-        if conn.execute("select 1 from public.assignments where course_id = %s", (course_id,)).fetchone():
-            print(f"records exist {code}")
-            continue
-        enrolled = ENROLLMENTS[code]
-        # Four assignments: three past deadlines, one upcoming.
-        for number, days_ago in enumerate((24, 14, 5, -6), start=1):
-            due = datetime.combine(today - timedelta(days=days_ago), time(17, 0), tzinfo=timezone.utc)
-            assignment_id = conn.execute(
+        assignments = conn.execute(
+            "select id, due_at from public.assignments where course_id = %s order by due_at", (course_id,)
+        ).fetchall()
+        if not assignments:
+            for number, days_ago in enumerate(ASSIGNMENT_DAYS_AGO, start=1):
+                due = datetime.combine(today - timedelta(days=days_ago), time(17, 0), tzinfo=timezone.utc)
+                conn.execute(
+                    "insert into public.assignments (course_id, title, description, max_marks, due_at)"
+                    " values (%s, %s, %s, 20, %s)",
+                    (course_id, f"{code} Assignment {number}", "Synthetic demo assignment.", due),
+                )
+        elif all(due <= now for _, due in assignments):
+            # Keep one upcoming deadline so the dashboards have something to show.
+            due = datetime.combine(today + timedelta(days=7), time(17, 0), tzinfo=timezone.utc)
+            conn.execute(
                 "insert into public.assignments (course_id, title, description, max_marks, due_at)"
-                " values (%s, %s, %s, 20, %s) returning id",
-                (course_id, f"{code} Assignment {number}", "Synthetic demo assignment.", due),
-            ).fetchone()[0]
-            if due > now:
+                " values (%s, %s, %s, 20, %s)",
+                (course_id, f"{code} Assignment {len(assignments) + 1}", "Synthetic demo assignment.", due),
+            )
+        assignments = conn.execute(
+            "select id, due_at from public.assignments where course_id = %s order by due_at", (course_id,)
+        ).fetchall()
+        exams = conn.execute(
+            "select id, exam_date from public.exams where course_id = %s order by exam_date", (course_id,)
+        ).fetchall()
+        if not exams:
+            for name, days_ago in EXAMS:
+                conn.execute(
+                    "insert into public.exams (course_id, name, max_marks, exam_date) values (%s, %s, 50, %s)",
+                    (course_id, name, today - timedelta(days=days_ago)),
+                )
+            exams = conn.execute(
+                "select id, exam_date from public.exams where course_id = %s order by exam_date", (course_id,)
+            ).fetchall()
+
+        added = []
+        for handle in ENROLLMENTS[code]:
+            sid = student_ids[handle]
+            if conn.execute(
+                "select 1 from public.attendance_records where course_id = %s and student_id = %s", (course_id, sid)
+            ).fetchone():
                 continue
-            for handle in enrolled:
-                attendance_rate, score, miss_chance = PROFILES[handle]
-                if rng.random() < miss_chance:
-                    continue  # never submitted: a missing assignment
-                late = rng.random() < miss_chance
-                submitted_at = due + (timedelta(days=rng.randint(1, 3)) if late else -timedelta(hours=rng.randint(2, 48)))
-                marks = max(0, min(20, round(rng.gauss(score, 8) / 5)))
-                conn.execute(
-                    "insert into public.assignment_submissions"
-                    " (assignment_id, student_id, status, submitted_at, marks_obtained, teacher_comments)"
-                    " values (%s, %s, 'graded', %s, %s, %s)",
-                    (assignment_id, student_ids[handle], submitted_at, marks,
-                     "Well done." if marks >= 15 else "Review the feedback and ask for help if needed."),
-                )
-        # Attendance on weekdays over the last four weeks.
-        for days_ago in range(28, 0, -1):
-            day = today - timedelta(days=days_ago)
-            if day.weekday() >= 5:
-                continue
-            for handle in enrolled:
-                attendance_rate = PROFILES[handle][0]
-                roll = rng.random()
-                status = "present" if roll < attendance_rate else ("leave" if roll < attendance_rate + 0.05 else "absent")
-                conn.execute(
-                    "insert into public.attendance_records (course_id, student_id, date, status)"
-                    " values (%s, %s, %s, %s) on conflict do nothing",
-                    (course_id, student_ids[handle], day, status),
-                )
-        # Two examinations with results.
-        for name, days_ago in (("Unit Test 1", 21), ("Mid-term Examination", 7)):
-            exam_id = conn.execute(
-                "insert into public.exams (course_id, name, max_marks, exam_date) values (%s, %s, 50, %s) returning id",
-                (course_id, name, today - timedelta(days=days_ago)),
-            ).fetchone()[0]
-            for handle in enrolled:
-                score = PROFILES[handle][1] - (8 if name.startswith("Mid") and handle == "ss360.alex.morgan" else 0)
-                marks = max(0, min(50, round(rng.gauss(score, 7) / 2)))
-                conn.execute(
-                    "insert into public.exam_results (exam_id, student_id, marks_obtained, remarks) values (%s, %s, %s, %s)",
-                    (exam_id, student_ids[handle], marks, "Good progress." if marks >= 35 else "Let's review this together."),
-                )
-        print(f"records added {code}")
+            seed_student_records(conn, random.Random(f"{code}:{handle}"), course_id, sid, PROFILES[handle],
+                                 assignments, exams, today, now)
+            added.append(handle.removeprefix("ss360."))
+        print(f"records {code}: " + (f"added for {', '.join(added)}" if added else "already present"))
+
+
+def seed_student_records(conn, rng, course_id, sid, profile, assignments, exams, today, now) -> None:
+    attendance_rate, score, miss_chance, decline = profile
+    start = today - timedelta(days=28)
+
+    def progress(day: date) -> float:
+        """0 at the start of the seeded period, 1 today: how far a decline has gone."""
+        return min(1.0, max(0.0, (day - start).days / 28))
+
+    past = [(aid, due) for aid, due in assignments if due <= now]
+    for aid, due in past:
+        p = progress(due.date())
+        if rng.random() < miss_chance + decline * p * 0.5:
+            continue  # never submitted: a missing assignment
+        late = rng.random() < miss_chance
+        submitted_at = due + (timedelta(days=rng.randint(1, 3)) if late else -timedelta(hours=rng.randint(2, 48)))
+        typical = score - decline * p * 45
+        marks = max(0, min(20, round(rng.gauss(typical, 8) / 5)))
+        conn.execute(
+            "insert into public.assignment_submissions"
+            " (assignment_id, student_id, status, submitted_at, marks_obtained, teacher_comments)"
+            " values (%s, %s, 'graded', %s, %s, %s) on conflict do nothing",
+            (aid, sid, submitted_at, marks,
+             "Well done." if marks >= 15 else "Review the feedback and ask for help if needed."),
+        )
+    # Attendance on weekdays over the last four weeks.
+    for days_ago in range(28, 0, -1):
+        day = today - timedelta(days=days_ago)
+        if day.weekday() >= 5:
+            continue
+        rate = attendance_rate - decline * progress(day) * 0.5
+        roll = rng.random()
+        status = "present" if roll < rate else ("leave" if roll < rate + 0.04 else "absent")
+        conn.execute(
+            "insert into public.attendance_records (course_id, student_id, date, status)"
+            " values (%s, %s, %s, %s) on conflict do nothing",
+            (course_id, sid, day, status),
+        )
+    for eid, exam_date in exams:
+        if exam_date > today:
+            continue
+        typical = score - decline * progress(exam_date) * 45
+        marks = max(0, min(50, round(rng.gauss(typical, 7) / 2)))
+        conn.execute(
+            "insert into public.exam_results (exam_id, student_id, marks_obtained, remarks)"
+            " values (%s, %s, %s, %s) on conflict do nothing",
+            (eid, sid, marks, "Good progress." if marks >= 35 else "Let's review this together."),
+        )
 
 
 if __name__ == "__main__":

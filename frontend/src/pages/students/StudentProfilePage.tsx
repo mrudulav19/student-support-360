@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowLeft, BookOpen, CalendarCheck, ClipboardList, GraduationCap, Pencil } from 'lucide-react'
+import { ArrowLeft, BarChart3, BookOpen, CalendarCheck, ClipboardList, GraduationCap, Pencil } from 'lucide-react'
 import { useAuth } from '../../auth/context'
 import { PercentBadge, StatusBadge, Tabs } from '../../components/data'
 import { Alert, Button, Card, EmptyState, Spinner, StatCard } from '../../components/ui'
@@ -50,11 +50,19 @@ export function StudentProfilePage() {
               <StatusBadge status={student.has_account ? 'active' : 'inactive'} label={student.has_account ? 'Has login' : 'No login yet'} />
             </div>
           </div>
-          {student.can_edit && (
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              <Pencil className="h-4 w-4" aria-hidden /> Edit profile
-            </Button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to={profile?.role === 'student' ? '/student' : `/students/${student.id}/dashboard`}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+            >
+              <BarChart3 className="h-4 w-4" aria-hidden /> View dashboard
+            </Link>
+            {student.can_edit && (
+              <Button variant="secondary" onClick={() => setEditing(true)}>
+                <Pencil className="h-4 w-4" aria-hidden /> Edit profile
+              </Button>
+            )}
+          </div>
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Field label="Course" value={student.program} />

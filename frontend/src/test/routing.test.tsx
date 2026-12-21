@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { emptyStudentDashboard, emptyTeachingDashboard } from './analyticsFixtures'
 import { makeAuth, renderApp, signedInAs } from './utils'
 
 const apiFetch = vi.fn()
@@ -17,6 +18,8 @@ beforeEach(() => {
     if (path === '/api/teacher/courses')
       return Promise.resolve([{ id: 'c1', code: 'CS101', title: 'Introduction to Programming', department: 'CS', semester: 1, credits: 4, enrolled_count: 2, teacher_name: null, enrollment_status: null }])
     if (path === '/api/student/courses') return Promise.resolve([])
+    if (path.startsWith('/api/analytics/teaching')) return Promise.resolve(emptyTeachingDashboard)
+    if (path.startsWith('/api/analytics/me')) return Promise.resolve(emptyStudentDashboard)
     return Promise.resolve([])
   })
 })

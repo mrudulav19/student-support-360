@@ -150,7 +150,8 @@ This creates synthetic accounts, all with the password you set in `DEMO_PASSWORD
 | Teacher | `ss360.t.rivera@example.com` |
 | Student | `ss360.alex.morgan@example.com` |
 
-It also creates 1 more teacher, 5 more students, 4 courses and their enrollments.
+It also creates 1 more teacher, 10 more students (some deliberately struggling: low attendance, failing marks,
+missing work), 4 courses, their enrollments and a few weeks of synthetic academic records.
 
 ## Step 9: Run the completion tests
 
@@ -159,9 +160,10 @@ In the same second terminal:
 ```bash
 python -m scripts.verify_milestone1
 python -m scripts.verify_milestone2
+python -m scripts.verify_milestone3
 ```
 
-Each line prints `PASS` or `FAIL`. They should end with `17/17 checks passed` and `15/15 checks passed`.
+Each line prints `PASS` or `FAIL`. They should end with `17/17`, `15/15` and `10/10 checks passed`.
 If anything fails, copy the whole output and send it over.
 
 ## Step 10: Start the app and try it

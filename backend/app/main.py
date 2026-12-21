@@ -10,6 +10,7 @@ from app.db import Database
 from app.errors import register_error_handlers
 from app.routers import (
     admin,
+    analytics,
     assignments,
     attendance,
     courses,
@@ -64,6 +65,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         assignments.router,
         attendance.router,
         exams.router,
+        analytics.router,
     ):
         app.include_router(router, prefix="/api")
     return app

@@ -303,3 +303,109 @@ export interface StudentExamResult {
   percentage: number | null
   remarks: string
 }
+
+// ---------------------------------------------------------------- Milestone 3: analytics
+export interface AnalyticsFilters {
+  courses: { id: string; code: string; title: string; term_id: string | null }[]
+  terms: { id: string; name: string }[]
+}
+
+export type PerformanceBand = 'good' | 'satisfactory' | 'needs_improvement'
+
+export interface AttendancePoint {
+  week_start: string
+  present: number
+  absent: number
+  leave: number
+  percentage: number | null
+}
+
+export interface ProgressPoint {
+  week_start: string
+  assignment_average: number | null
+  exam_average: number | null
+  attendance_percentage: number | null
+  overall: number | null
+}
+
+export interface ActivityItem {
+  kind: 'graded' | 'submitted' | 'late' | 'missing' | 'exam' | 'absent'
+  date: string
+  course_code: string
+  text: string
+}
+
+export interface StudentDashboardData {
+  filters: AnalyticsFilters
+  summary: AcademicSummary
+  overall_performance: number | null
+  performance_band: PerformanceBand | null
+  upcoming: { assignment_id: string; title: string; course_code: string; due_at: string; max_marks: number; status: string }[]
+  assignment_chart: {
+    assignment_id: string
+    title: string
+    course_code: string
+    due_at: string
+    status: string
+    percentage: number | null
+  }[]
+  attendance_trend: AttendancePoint[]
+  exam_chart: { exam_id: string; name: string; course_code: string; exam_date: string; percentage: number }[]
+  progress: ProgressPoint[]
+  recent_activity: ActivityItem[]
+}
+
+export interface StudentPerformance {
+  student_id: string
+  full_name: string
+  student_code: string
+  course_codes: string
+  assignment_average: number | null
+  attendance_percentage: number | null
+  exam_average: number | null
+  missing_assignments: number
+  late_submissions: number
+  overall_performance: number | null
+  performance_band: PerformanceBand | null
+  reasons: string[]
+}
+
+export interface TeachingDashboardData {
+  filters: AnalyticsFilters
+  stats: {
+    total_students: number
+    assignment_average: number | null
+    attendance_average: number | null
+    exam_average: number | null
+    overall_average: number | null
+    missing_assignments: number
+    students_with_missing: number
+    late_submissions: number
+    submission_rate: number | null
+    students_requiring_attention: number
+  }
+  students: StudentPerformance[]
+  missing_by_assignment: { assignment_id: string; title: string; course_code: string; due_at: string; missing: number; expected: number }[]
+  assignment_chart: {
+    assignment_id: string
+    title: string
+    course_code: string
+    due_at: string
+    average: number | null
+    submission_rate: number | null
+  }[]
+  attendance_trend: AttendancePoint[]
+  exam_chart: {
+    exam_id: string
+    name: string
+    course_code: string
+    exam_date: string
+    average: number | null
+    highest: number | null
+    lowest: number | null
+    results_entered: number
+    expected: number
+  }[]
+  progress: ProgressPoint[]
+  recent_activity: ActivityItem[]
+}

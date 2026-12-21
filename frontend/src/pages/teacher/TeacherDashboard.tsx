@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/context'
 import { Alert, Card, EmptyState, PageHeader, Spinner, StatCard } from '../../components/ui'
 import { useApi } from '../../lib/useApi'
 import type { CourseSummary } from '../../types'
+import { TeachingAnalytics } from '../analytics/TeachingAnalytics'
 
 export function TeacherDashboard() {
   const { profile } = useAuth()
@@ -14,8 +15,10 @@ export function TeacherDashboard() {
     <>
       <PageHeader
         title={`Welcome, ${profile?.full_name?.split(' ')[0] || 'Teacher'}`}
-        description="Your courses and enrolled students"
+        description="How your students are doing across your courses"
       />
+      <TeachingAnalytics scope="teacher" />
+      <h2 className="mb-3 mt-8 text-lg font-semibold text-slate-900">My courses</h2>
       {loading && <Spinner />}
       {error && <Alert tone="error">{error}</Alert>}
       {courses && (

@@ -1,9 +1,10 @@
 import { Link } from 'react-router'
-import { BookOpen, CalendarDays, IdCard, Layers } from 'lucide-react'
+import { BookOpen } from 'lucide-react'
 import { useAuth } from '../../auth/context'
-import { Alert, Card, EmptyState, PageHeader, Spinner, StatCard } from '../../components/ui'
+import { Alert, Card, EmptyState, PageHeader, Spinner } from '../../components/ui'
 import { useApi } from '../../lib/useApi'
 import type { CourseSummary } from '../../types'
+import { StudentAnalytics } from '../analytics/StudentAnalytics'
 
 export function StudentDashboard() {
   const { profile } = useAuth()
@@ -14,7 +15,13 @@ export function StudentDashboard() {
     <>
       <PageHeader
         title={`Hello, ${profile?.full_name?.split(' ')[0] || 'Student'}`}
-        description="Your student record and courses"
+        description={
+          student
+            ? [student.student_code, student.semester ? `Semester ${student.semester}` : null, student.enrollment_year ? `Enrolled ${student.enrollment_year}` : null]
+                .filter(Boolean)
+                .join(' · ')
+            : 'Your academic dashboard'
+        }
         actions={
           student && (
             <Link to={`/students/${student.id}`} className="text-sm font-medium text-indigo-600 hover:text-indigo-700">
@@ -23,13 +30,12 @@ export function StudentDashboard() {
           )
         }
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Student ID" value={<span className="text-lg">{student?.student_code ?? '—'}</span>} icon={IdCard} />
-        <StatCard label="Semester" value={student?.semester ?? '—'} icon={Layers} />
-        <StatCard label="Enrollment year" value={student?.enrollment_year ?? '—'} icon={CalendarDays} />
-        <StatCard label="Courses" value={courses?.length ?? '—'} icon={BookOpen} />
-      </div>
-      <Card>
+      {student ? (
+        <StudentAnalytics endpoint="/api/analytics/me" self />
+      ) : (
+        <Alert tone="info">Your account is not linked to a student record yet. Ask your administrator to check your email address.</Alert>
+      )}
+      <Card className="mt-6">
         <h2 className="mb-4 font-semibold">My courses</h2>
         {loading && <Spinner />}
         {error && <Alert tone="error">{error}</Alert>}

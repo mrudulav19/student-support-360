@@ -3,6 +3,8 @@ import { HomeRedirect, PublicOnly, RequireAuth, RequireRole } from './auth/guard
 import { AppLayout } from './components/AppLayout'
 import { AdminDashboard } from './pages/admin/AdminDashboard'
 import { UserManagementPage } from './pages/admin/UserManagementPage'
+import { AnalyticsPage } from './pages/analytics/AnalyticsPage'
+import { StudentDashboardPage } from './pages/analytics/StudentDashboardPage'
 import { AssignmentPage } from './pages/academics/AssignmentPage'
 import { ExamPage } from './pages/academics/ExamPage'
 import { CourseDetailPage } from './pages/courses/CourseDetailPage'
@@ -39,6 +41,7 @@ export function AppRoutes() {
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/admin/users" element={<UserManagementPage />} />
             <Route path="/semesters" element={<SemestersPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
           </Route>
           <Route element={<RequireRole roles={['teacher']} />}>
             <Route path="/teacher" element={<TeacherDashboard />} />
@@ -50,6 +53,7 @@ export function AppRoutes() {
             <Route path="/courses/:courseId" element={<CourseDetailPage />} />
             <Route path="/assignments/:assignmentId" element={<AssignmentPage />} />
             <Route path="/exams/:examId" element={<ExamPage />} />
+            <Route path="/students/:studentId/dashboard" element={<StudentDashboardPage />} />
           </Route>
           <Route path="/students/:studentId" element={<StudentProfilePage />} />
           <Route element={<RequireRole roles={['student']} />}>

@@ -3,8 +3,8 @@
 | # | Milestone | Status |
 | --- | --- | --- |
 | 1 | Project setup and authentication | ✅ Complete (live check 17/17 on 2026-12-20) |
-| 2 | Student management and academic records | ✅ Built and tested locally; awaiting live check and approval |
-| 3 | Student academic dashboard and analytics | ⏳ Not started |
+| 2 | Student management and academic records | ✅ Complete (checked and approved by Mrudula, 2026-12-21) |
+| 3 | Student academic dashboard and analytics | ✅ Built and tested locally; awaiting live check and approval |
 | 4 | Early warning and intervention engine | ⏳ Not started |
 | 5 | Mental health counselling and wellbeing support | ⏳ Not started |
 | 6 | Notifications and academic reminders | ⏳ Not started |
@@ -80,3 +80,37 @@ Rules and formulas: [ACADEMIC_RULES.md](ACADEMIC_RULES.md). Migration: `supabase
 - Student records no longer need a login; a confirmed sign-up with the same email links the account.
 - Teachers (not students) record submissions. Students see their status, marks and comments.
 - Attendance percentage excludes approved leave.
+
+## Milestone 3: Student academic dashboard and analytics
+
+Rules and formulas: [ACADEMIC_RULES.md](ACADEMIC_RULES.md#dashboards-milestone-3). No database migration: dashboards read the Milestone 2 tables under RLS.
+
+| Task | Status | Where |
+| --- | --- | --- |
+| Student dashboard: total, submitted, missing and late assignments; assignment average; attendance %; exam average; upcoming deadlines; overall performance | ✅ | `pages/analytics/StudentAnalytics.tsx`, `GET /api/analytics/me` |
+| Teacher dashboard: assigned students, average assignment / attendance / exam, missing-assignment statistics, students requiring attention | ✅ | `pages/analytics/TeachingAnalytics.tsx`, `GET /api/analytics/teaching` |
+| Recharts: assignment performance, attendance trend, examination performance, overall progress | ✅ | `pages/analytics/components.tsx` (each chart has a table view) |
+| Filter by subject and semester | ✅ | `FilterBar`, `term_id` / `course_id` query parameters |
+| Recent academic activity | ✅ | `ActivityList`, `recent_activity` in both endpoints |
+| Clear visual indicators | ✅ | performance bands with icon + label, coloured tile edges, 75% attendance target line |
+| Empty states | ✅ | every chart, list and dashboard |
+| Students only see their own records | ✅ | `/api/analytics/me` uses the caller's own record; staff-only `/api/analytics/students/{id}`; RLS |
+| Responsive layouts | ✅ | checked at 1280px and 390px |
+| Extra: administrator analytics page across all courses; staff can open any visible student's dashboard | ✅ | `/analytics`, `/students/:id/dashboard` |
+| Demo data: struggling students (low attendance, failing marks, missing work, declining) | ✅ | `scripts/seed_demo.py` (Noah, Aisha, Leo, Zara, Omar) |
+
+### Completion tests
+
+| Test | Automated coverage | Live Supabase check |
+| --- | --- | --- |
+| Dashboard values match database records | `test_m3_analytics.py::test_student_dashboard_values_match_hand_calculation`, `test_missing_and_late_are_counted_correctly` (cross-checks SQL), `test_dashboard_matches_profile_summary` | `verify_milestone3.py` |
+| Charts update when academic data changes | `test_charts_update_when_records_change` | `verify_milestone3.py` |
+| Missing assignments are counted correctly | `test_missing_and_late_are_counted_correctly`, `test_teacher_dashboard_values`, `test_summary_rules_leave_and_unsubmitted_future_work` | `verify_milestone3.py` |
+| Attendance and grade calculations are accurate | `test_teacher_dashboard_values`, `test_overall_performance_weights_and_missing_parts`, `test_attendance_trend_and_progress_are_weekly_and_cumulative` | `verify_milestone3.py` |
+| Students cannot view another student's dashboard | `test_students_cannot_view_another_students_dashboard`, `test_teachers_only_see_their_own_courses`, `analytics.test.tsx` | `verify_milestone3.py` |
+
+### Design decisions
+
+- "Semester" in the filters is the academic term (for example *Odd Semester 2026-27*); "subject" is the course.
+- "Students requiring attention" uses fixed thresholds until Milestone 4's configurable engine replaces it.
+- Colours follow a colour-blind-checked palette; status is never shown by colour alone.

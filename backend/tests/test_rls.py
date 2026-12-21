@@ -115,7 +115,9 @@ def test_teacher_sees_only_students_in_own_courses(db_url, seed):
         student_ids = {r[0] for r in conn.execute("select id from public.students").fetchall()}
         visible = emails(conn, "select email from public.profiles")
         enrolled_courses = {r[0] for r in conn.execute("select course_id from public.enrollments").fetchall()}
-    assert student_ids == {seed["student1"]["student_id"], seed["student2"]["student_id"]}
+    # Other test modules may enroll more students in teacher1's courses; student3 is only ever in MA102.
+    assert {seed["student1"]["student_id"], seed["student2"]["student_id"]} <= student_ids
+    assert seed["student3"]["student_id"] not in student_ids
     assert seed["student3"]["email"] not in visible
     assert seed["admin"]["email"] not in visible
     assert seed["courses"]["CS101"] in enrolled_courses

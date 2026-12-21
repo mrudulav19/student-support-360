@@ -52,6 +52,27 @@ so nobody can claim another student's record by typing their email. Keep *Confir
 - **Percentage** = marks obtained ÷ maximum × 100. **Examination average** = mean of those percentages.
 - Lowering an assignment's or exam's maximum below a mark already recorded is refused.
 
+## Dashboards (Milestone 3)
+
+Dashboards use exactly the rules above, so a student's dashboard always matches their profile summary.
+
+- **Overall academic performance** = 40% assignment average + 40% examination average + 20% attendance percentage.
+  When one part has no data yet, the weights of the remaining parts are scaled up (for example, no marks yet
+  means attendance alone).
+- **Performance bands** (shown with an icon and a label, never colour alone):
+  **Good** 75% and above, **Satisfactory** 50% to 74.9%, **Needs improvement** below 50%.
+- **Class averages** on the teacher and administrator dashboards pool every record in the selected courses:
+  class assignment average = mean of every marked assignment percentage, class attendance =
+  all present ÷ (all present + all absent), class exam average = mean of every exam percentage.
+  Only active enrollments of active student records count.
+- **Submission rate** = submitted, late or graded ÷ all student-assignment pairs whose deadline has passed.
+- **Students requiring attention** (simple fixed thresholds for now; Milestone 4 replaces them with the
+  configurable early-warning engine): attendance below 75%, two or more missing assignments, or an
+  assignment or exam average below 50%. Every flag shows its reasons.
+- **Trend charts** group by week (Monday start). The progress chart shows running averages at the end of each
+  week, so it reflects everything recorded up to that point.
+- **Filters:** *Semester* is the academic term; *Subject* is the course. Both are optional and stay in the URL.
+
 ## Who can do what
 
 | | Administrator | Teacher | Student |
@@ -59,6 +80,7 @@ so nobody can claim another student's record by typing their email. Keep *Confir
 | Student records | Create, edit, view all | View students in own courses | View own |
 | Courses, semesters, enrollments | Manage | View own courses | View enrolled courses |
 | Assignments, attendance, exams | Manage in any course | Manage in own courses | View own records |
+| Dashboards and analytics | All courses and students | Own courses and their students | Own dashboard only |
 
 These rules are enforced three times: in the React routes, in the FastAPI endpoints, and by PostgreSQL
 Row Level Security, so a direct call to Supabase cannot bypass them.

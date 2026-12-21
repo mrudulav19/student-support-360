@@ -529,3 +529,12 @@ export interface StudentWarningDetail {
   interventions: Intervention[]
   settings: WarningSettings
 }
+
+export interface StudentCheckIn {
+  status: 'on_track' | 'check_in'
+  headline: string
+  message: string
+  focus: { area: 'assignments' | 'attendance' | 'exams'; text: string }[]
+  tips: string[]
+  evaluated_at: string
+}

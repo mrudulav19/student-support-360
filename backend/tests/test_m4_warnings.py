@@ -318,3 +318,29 @@ def test_only_administrators_change_thresholds(client, auth_header, m4):
         assert "low_exam_average" not in {i["code"] for i in detail["indicators"]}  # 35-42% is above a 20% benchmark
     finally:
         client.put("/api/warnings/settings", headers=auth_header("admin"), json=body)
+
+
+# ------------------------------------------------------------------ the student's gentle view
+def test_student_check_in_is_gentle_and_has_no_labels():
+    from dataclasses import asdict
+
+    from app.warnings import student_check_in
+
+    ev = evaluate(work(9, missing=4, pct=55), exams(46, 50), attendance(31, 19), DEFAULTS, NOW)
+    view = student_check_in(ev.category, [asdict(i) for i in ev.indicators], ev.metrics, DEFAULTS)
+    text = json.dumps(view)
+    assert view["status"] == "check_in" and view["focus"] and view["tips"]
+    assert "Your attendance is 62%. Aim for at least 75%." in [f["text"] for f in view["focus"]]
+    for word in ("Support Recommended", "Needs Attention", "score", "points", "drop out"):
+        assert word not in text
+    healthy = student_check_in("on_track", [], {}, DEFAULTS)
+    assert healthy["status"] == "on_track" and healthy["focus"] == []
+
+
+def test_students_see_only_their_own_gentle_check_in(client, auth_header):
+    res = client.get("/api/warnings/me", headers=auth_header("student1"))
+    assert res.status_code == 200, res.text
+    assert set(res.json()) == {"status", "headline", "message", "focus", "tips", "evaluated_at"}
+    assert res.json()["status"] in ("on_track", "check_in")
+    assert client.get("/api/warnings/me", headers=auth_header("teacher1")).status_code == 403
+    assert client.get("/api/warnings/me").status_code == 401

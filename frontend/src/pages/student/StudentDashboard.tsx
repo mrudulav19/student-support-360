@@ -5,6 +5,7 @@ import { Alert, Card, EmptyState, PageHeader, Spinner } from '../../components/u
 import { useApi } from '../../lib/useApi'
 import type { CourseSummary } from '../../types'
 import { StudentAnalytics } from '../analytics/StudentAnalytics'
+import { CheckInCard } from './CheckInCard'
 
 export function StudentDashboard() {
   const { profile } = useAuth()
@@ -31,7 +32,10 @@ export function StudentDashboard() {
         }
       />
       {student ? (
-        <StudentAnalytics endpoint="/api/analytics/me" self />
+        <>
+          <CheckInCard />
+          <StudentAnalytics endpoint="/api/analytics/me" self />
+        </>
       ) : (
         <Alert tone="info">Your account is not linked to a student record yet. Ask your administrator to check your email address.</Alert>
       )}

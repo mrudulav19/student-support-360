@@ -824,3 +824,19 @@ class StudentWarningDetail(BaseModel):
     history: list[WarningHistoryItem]
     interventions: list[Intervention]
     settings: WarningSettings
+
+
+class StudentFocusItem(BaseModel):
+    area: Literal["assignments", "attendance", "exams"]
+    text: str
+
+
+class StudentCheckIn(BaseModel):
+    """A student's own, gentle view of the early-warning result: no category label, score or staff notes."""
+
+    status: Literal["on_track", "check_in"]
+    headline: str
+    message: str
+    focus: list[StudentFocusItem]
+    tips: list[str]
+    evaluated_at: datetime

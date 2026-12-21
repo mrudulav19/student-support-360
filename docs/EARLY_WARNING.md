@@ -2,7 +2,8 @@
 
 Student Support 360 flags students who **may benefit from support**. A warning is a prompt for a
 supportive conversation, **not a prediction that a student will drop out**, and never a diagnosis.
-Students do not see warnings or intervention notes; their teachers and administrators do.
+Teachers and administrators see the full warning. Students see only a gentle check-in on their own
+dashboard (see below), never a category label, a score or intervention notes.
 
 The engine is a transparent, rules-based score (`backend/app/warnings.py`). There is no machine
 learning: every point comes from a rule below, and every rule that fires is shown with its exact
@@ -81,11 +82,23 @@ and add notes. Statuses: **Pending**, **In Progress**, **Follow-up Scheduled** (
 **Resolved**. Notes are append-only and every status change is logged as a note.
 Notes should stay factual and supportive: no health details and no counselling information.
 
+## The student's check-in
+
+Students cannot read the warning tables. `GET /api/warnings/me` reads only the caller's own result and
+returns a redacted, encouraging summary, shown at the top of the student dashboard:
+
+- **On track:** "You're on track", with a short positive message.
+- **Otherwise** (Needs Attention and Support Recommended look the same to the student): "A few things to
+  look at", one plain sentence per rule that fired (for example *"Your attendance is 62%. Aim for at
+  least 75%."*) and one practical tip per area, with a reminder that teachers can help.
+
+No category name, score, points, acknowledgement, history or intervention notes are ever sent to students.
+
 ## Who can see what
 
 | | Administrator | Teacher | Student |
 | --- | --- | --- | --- |
-| Warnings, reasons, history | All students | Students in own courses | No access |
+| Warnings, reasons, history | All students | Students in own courses | Own gentle check-in only |
 | Interventions and notes | All | Students in own courses | No access |
 | Thresholds | Read and change | Read | No access |
 

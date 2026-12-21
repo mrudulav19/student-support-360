@@ -134,6 +134,7 @@ Methodology, rules, points and defaults: [EARLY_WARNING.md](EARLY_WARNING.md). M
 | Suggested action | ✅ | category + per-area suggestions |
 | Interventions: view flagged students, filter by category, explanations, notes, follow-ups, statuses | ✅ | `/warnings`, `/warnings/students/:id`, `/interventions` |
 | Teacher dashboard "requiring attention" now uses the engine | ✅ | `analytics.teaching_dashboard` |
+| Students' gentle check-in on their dashboard | ✅ | `GET /api/warnings/me`, `pages/student/CheckInCard.tsx` |
 
 ### Completion tests
 
@@ -150,6 +151,6 @@ Methodology, rules, points and defaults: [EARLY_WARNING.md](EARLY_WARNING.md). M
 
 ### Design decisions
 
-- Warnings and intervention notes are **not visible to students** (staff records; avoids labelling students). Easy to change if wanted.
+- Students see a **gentle check-in** on their dashboard (plain reasons and tips, no category label, score or notes); approved by Mrudula 2026-12-21. Full warnings and intervention notes stay staff-only.
 - A warning covers the student's whole record (all active courses), so every teacher of the student sees the same category.
 - Changing thresholds re-evaluates every student immediately.

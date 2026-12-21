@@ -165,7 +165,7 @@ python -m scripts.verify_milestone3
 python -m scripts.verify_milestone4
 ```
 
-Each line prints `PASS` or `FAIL`. They should end with `17/17`, `15/15`, `10/10` and `14/14 checks passed`.
+Each line prints `PASS` or `FAIL`. They should end with `17/17`, `15/15`, `10/10` and `15/15 checks passed`.
 If anything fails, copy the whole output and send it over.
 
 ## Step 10: Start the app and try it

@@ -339,3 +339,63 @@ def refresh_queued(conn: Connection) -> int:
     ids = [r["student_id"] for r in conn.execute("select student_id from public.warning_refresh_queue").fetchall()]
     return refresh(conn, ids) if ids else 0
 
+
+
+# ---------------------------------------------------------------------------
+# The student's own, gentle view: no category label, no score, no staff notes.
+# ---------------------------------------------------------------------------
+
+STUDENT_TIPS = {
+    "attendance": "Regular attendance makes it much easier to keep up. If something is making it hard to attend, "
+                  "let a teacher know; they can help you catch up.",
+    "assignments": "Talk to your teacher about any work you have missed; they can help you plan how to catch up.",
+    "exams": "Ask your teacher which topics to revisit, and use revision sessions or study groups if they are available.",
+}
+
+
+def student_focus(indicators: list[dict], metrics: dict, settings: Settings) -> list[dict]:
+    """Plain, encouraging wording for each indicator, one line per rule that fired."""
+    m, s = metrics, settings
+
+    def pct(value) -> str:
+        return "—" if value is None else f"{_fmt(value)}%"
+
+    texts = {
+        "missing_assignments": f"{_plural(m.get('missing_assignments', 0), 'assignment')} past the deadline "
+                               "not submitted yet.",
+        "repeated_late": f"{_plural(m.get('late_submissions', 0), 'submission')} handed in after the deadline.",
+        "low_assignment_average": f"Your assignment average is {pct(m.get('assignment_average'))}. "
+                                  "Feedback on recent work can show you what to focus on.",
+        "declining_assignments": "Your recent assignment marks are lower than your earlier ones.",
+        "low_attendance": f"Your attendance is {pct(m.get('attendance_percentage'))}. "
+                          f"Aim for at least {_fmt(s.attendance_threshold)}%.",
+        "repeated_absences": f"You missed {_plural(m.get('recent_absences', 0), 'class session')} in the last {s.recent_days} days.",
+        "declining_attendance": "Your attendance has dropped recently.",
+        "low_exam_average": f"Your examination average is {pct(m.get('exam_average'))}.",
+        "repeated_poor_results": "Several examination results were below where you would want them.",
+        "declining_exams": "Your recent examination results are lower than your earlier ones.",
+    }
+    return [{"area": i["area"], "text": texts[i["code"]]} for i in indicators if i["code"] in texts]
+
+
+def student_check_in(category: str, indicators: list[dict], metrics: dict, settings: Settings) -> dict:
+    if category == "on_track":
+        return {
+            "status": "on_track",
+            "headline": "You're on track",
+            "message": "Your attendance, assignments and examinations all look steady. Keep it up!",
+            "focus": [],
+            "tips": [],
+        }
+    areas: list[str] = []
+    for i in indicators:
+        if i["area"] not in areas:
+            areas.append(i["area"])
+    return {
+        "status": "check_in",
+        "headline": "A few things to look at",
+        "message": "Here is where some extra attention could help. This is not a mark against you: your teachers "
+                   "use the same information to offer support, and you can always ask them for help.",
+        "focus": student_focus(indicators, metrics, settings),
+        "tips": [STUDENT_TIPS[a] for a in areas],
+    }

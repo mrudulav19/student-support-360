@@ -58,8 +58,8 @@ export function Disclaimer() {
   return (
     <p className="flex items-start gap-2 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-600">
       <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-      Warnings are indicators to guide supportive conversations, not predictions that a student will drop out. Students do not
-      see them.
+      Warnings are indicators to guide supportive conversations, not predictions that a student will drop out. Students see only a gentle
+      check-in with plain reasons and tips, never the category, score or your notes.
     </p>
   )
 }

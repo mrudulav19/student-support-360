@@ -177,6 +177,14 @@ def main() -> None:
             ok = api_codes == [403, 403, 403] and other == 404 and rows == [] and notes == []
             return (ok, f"student={api_codes} other_teacher={other} rest_rows={len(rows)} rest_notes={len(notes)}")
         check("Students and other teachers cannot see warnings or interventions (API and Supabase RLS)", privacy)
+
+        def gentle_view():
+            res = api.get("/api/warnings/me", headers=h("alex"))
+            body = res.json()
+            ok = (res.status_code == 200 and set(body) == {"status", "headline", "message", "focus", "tips", "evaluated_at"}
+                  and "Support Recommended" not in res.text and "Needs Attention" not in res.text)
+            return (ok, res.text[:200])
+        check("Students see only a gentle check-in of their own (no category, score or notes)", gentle_view)
     finally:
         try:
             if created.get("course"):

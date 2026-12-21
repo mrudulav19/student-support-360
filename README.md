@@ -151,6 +151,7 @@ Interactive docs: `http://localhost:8000/api/docs`. Rules behind the numbers: [d
 | GET | `/api/analytics/me` (`?term_id=&course_id=`) | Student (own dashboard) |
 | GET | `/api/analytics/students/{id}` | Administrator, the student's teachers |
 | GET | `/api/analytics/teaching` | Teacher (own courses), administrator (all courses) |
+| GET | `/api/warnings/me` | Student (own gentle check-in: no label, score or notes) |
 | GET | `/api/warnings` (`?category=&course_id=`), `/api/warnings/students/{id}` | Administrator, the student's teachers |
 | POST | `/api/warnings/students/{id}/acknowledge` | Administrator, the student's teachers |
 | GET · PUT | `/api/warnings/settings` | Read: staff. Write: administrator |
@@ -165,6 +166,6 @@ Interactive docs: `http://localhost:8000/api/docs`. Rules behind the numbers: [d
 ## Privacy and security
 
 - Synthetic data only; demo accounts use the reserved `example.com` domain.
-- Early warnings are indicators for supportive conversations, not dropout predictions; students cannot see warnings or intervention notes. See [docs/EARLY_WARNING.md](docs/EARLY_WARNING.md).
+- Early warnings are indicators for supportive conversations, not dropout predictions; students see only a gentle check-in of their own, never labels, scores or intervention notes. See [docs/EARLY_WARNING.md](docs/EARLY_WARNING.md).
 - `.env` files are git-ignored; only `.env.example` templates are committed.
 - Frontend receives only the publishable key. The secret key is used only by the local seed and verification scripts.

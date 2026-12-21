@@ -122,3 +122,29 @@ describe('teacher and administrator dashboards', () => {
     expect(apiFetch).not.toHaveBeenCalledWith(expect.stringContaining('/api/analytics/students/'))
   })
 })
+
+describe('student check-in', () => {
+  it('shows a gentle check-in without warning labels', async () => {
+    responses['/api/warnings/me'] = {
+      status: 'check_in',
+      headline: 'A few things to look at',
+      message: 'Here is where some extra attention could help.',
+      focus: [{ area: 'attendance', text: 'Your attendance is 62%. Aim for at least 75%.' }],
+      tips: ['Regular attendance makes it much easier to keep up.'],
+      evaluated_at: '2026-12-21T10:00:00Z',
+    }
+    renderApp('/student', signedInAs('student'))
+    const card = await screen.findByRole('region', { name: 'Your academic check-in' })
+    expect(within(card).getByText(/Aim for at least 75%/)).toBeInTheDocument()
+    expect(within(card).getByText(/Regular attendance/)).toBeInTheDocument()
+    expect(screen.queryByText(/Support Recommended|Needs Attention/)).not.toBeInTheDocument()
+  })
+
+  it('tells a student on track that all is well', async () => {
+    responses['/api/warnings/me'] = {
+      status: 'on_track', headline: "You're on track", message: 'Keep it up!', focus: [], tips: [], evaluated_at: '2026-12-21T10:00:00Z',
+    }
+    renderApp('/student', signedInAs('student'))
+    expect(await screen.findByText("You're on track")).toBeInTheDocument()
+  })
+})

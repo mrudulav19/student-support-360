@@ -21,6 +21,7 @@ from app.schemas import (
     InterventionNoteIn,
     InterventionUpdate,
     Role,
+    StudentCheckIn,
     StudentWarningDetail,
     WarningCounts,
     WarningHistoryItem,
@@ -28,10 +29,11 @@ from app.schemas import (
     WarningSettings,
     WarningSettingsIn,
 )
-from app.warnings import refresh, suggestions
+from app.warnings import load_settings, refresh, student_check_in, suggestions
 
 router = APIRouter(tags=["warnings"])
 StaffUser = Annotated[CurrentUser, Depends(require_roles(Role.ADMIN, Role.TEACHER))]
+StudentUser = Annotated[CurrentUser, Depends(require_roles(Role.STUDENT))]
 AdminUser = Annotated[CurrentUser, Depends(require_roles(Role.ADMIN))]
 Category = Literal["on_track", "needs_attention", "support_recommended"]
 
@@ -206,6 +208,28 @@ def acknowledge(student_id: UUID, user: StaffUser, db: Database = Depends(get_db
     with db.as_user(user.claims) as conn:
         conn.execute("select public.acknowledge_warning(%s)", (student_id,))
     return _detail(db, user, student_id)
+
+
+@router.get("/warnings/me", response_model=StudentCheckIn)
+def my_check_in(user: StudentUser, db: Database = Depends(get_db)) -> StudentCheckIn:
+    """The student's own check-in. Students cannot read the warning tables (RLS), so this endpoint
+    reads only the caller's own row on the engine's connection and returns a redacted, gentle summary."""
+    with db.as_user(user.claims) as conn:
+        sid = conn.execute("select public.my_student_id() as id").fetchone()["id"]
+    if sid is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No student record is linked to this account")
+    with db.system() as conn:
+        refresh(conn, [sid])
+        row = conn.execute(
+            "select category::text as category, indicators, metrics, evaluated_at from public.student_warnings"
+            " where student_id = %s",
+            (sid,),
+        ).fetchone()
+        settings = load_settings(conn)
+    return StudentCheckIn(
+        **student_check_in(row["category"], row["indicators"], row["metrics"], settings),
+        evaluated_at=row["evaluated_at"],
+    )
 
 
 # ---------------------------------------------------------------------------- settings

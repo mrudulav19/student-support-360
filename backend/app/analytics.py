@@ -39,11 +39,6 @@ OVERALL_WEIGHTS = {"assignments": 0.4, "exams": 0.4, "attendance": 0.2}
 # Performance bands shown as visual indicators.
 GOOD_FROM = 75.0
 SATISFACTORY_FROM = 50.0
-# "Students requiring attention" on the teacher dashboard. Milestone 4 replaces
-# these fixed thresholds with the configurable early-warning engine.
-ATTENTION_ATTENDANCE_BELOW = 75.0
-ATTENTION_AVERAGE_BELOW = 50.0
-ATTENTION_MISSING_AT_LEAST = 2
 RECENT_ACTIVITY_LIMIT = 10
 
 
@@ -366,19 +361,6 @@ def recent_activity(facts: Facts, now: datetime, with_names: bool) -> list[Activ
     return [item for _, item in items[:RECENT_ACTIVITY_LIMIT]]
 
 
-def attention_reasons(summary: AcademicSummary) -> list[str]:
-    reasons = []
-    if summary.attendance_percentage is not None and summary.attendance_percentage < ATTENTION_ATTENDANCE_BELOW:
-        reasons.append(f"Attendance {summary.attendance_percentage:.1f}% (below {ATTENTION_ATTENDANCE_BELOW:g}%)")
-    if summary.missing_assignments >= ATTENTION_MISSING_AT_LEAST:
-        reasons.append(f"{summary.missing_assignments} missing assignments")
-    if summary.assignment_average is not None and summary.assignment_average < ATTENTION_AVERAGE_BELOW:
-        reasons.append(f"Assignment average {summary.assignment_average:.1f}% (below {ATTENTION_AVERAGE_BELOW:g}%)")
-    if summary.exam_average is not None and summary.exam_average < ATTENTION_AVERAGE_BELOW:
-        reasons.append(f"Exam average {summary.exam_average:.1f}% (below {ATTENTION_AVERAGE_BELOW:g}%)")
-    return reasons
-
-
 # ---------------------------------------------------------------------------
 # Dashboards
 # ---------------------------------------------------------------------------
@@ -440,6 +422,15 @@ def teaching_dashboard(
     for a in facts.attendance:
         by_student_att[a.student_id].append(a)
 
+    # "Requiring attention" comes from the early-warning engine (app/warnings.py).
+    warnings = {
+        r["student_id"]: r
+        for r in conn.execute(
+            "select student_id, category::text as category, indicators from public.student_warnings"
+            " where student_id = any(%s::uuid[])",
+            ([row["id"] for row in facts.students],),
+        ).fetchall()
+    }
     students = []
     for row in facts.students:
         sid = row["id"]
@@ -452,7 +443,8 @@ def teaching_dashboard(
                 attendance_percentage=s.attendance_percentage, exam_average=s.exam_average,
                 missing_assignments=s.missing_assignments, late_submissions=s.late_submissions,
                 overall_performance=overall, performance_band=performance_band(overall),
-                reasons=attention_reasons(s),
+                warning_category=warnings[sid]["category"] if sid in warnings else None,
+                reasons=[i["reason"] for i in warnings[sid]["indicators"]] if sid in warnings else [],
             )
         )
 
@@ -480,7 +472,9 @@ def teaching_dashboard(
             students_with_missing=sum(1 for s in students if s.missing_assignments > 0),
             late_submissions=class_summary.late_submissions,
             submission_rate=_pct(sum(1 for w in past_due if w.submitted), len(past_due)),
-            students_requiring_attention=sum(1 for s in students if s.reasons),
+            students_requiring_attention=sum(
+                1 for s in students if s.warning_category in ("needs_attention", "support_recommended")
+            ),
         ),
         students=students,
         missing_by_assignment=[
@@ -511,3 +505,11 @@ def teaching_dashboard(
         progress=progress(facts.work, facts.results, facts.attendance, now.date()),
         recent_activity=recent_activity(facts, now, with_names=True),
     )
+
+
+def class_student_ids(conn: Connection, own_courses_only: bool, term_id: UUID | None, course_id: UUID | None) -> list[UUID]:
+    rows = conn.execute(
+        f"with {CLASS_PAIRS} select distinct student_id from pairs",
+        {"own": own_courses_only, "term": term_id, "course": course_id},
+    ).fetchall()
+    return [r["student_id"] for r in rows]

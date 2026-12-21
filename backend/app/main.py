@@ -1,7 +1,10 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+import logging
+
+from fastapi import FastAPI, Request
+from starlette.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth import TokenVerifier
@@ -20,7 +23,11 @@ from app.routers import (
     student,
     students,
     teacher,
+    warnings,
 )
+from app.warnings import refresh_queued
+
+log = logging.getLogger(__name__)
 
 
 def create_app(settings: Settings | None = None, db: Database | None = None) -> FastAPI:
@@ -54,6 +61,17 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
 
     register_error_handlers(app)
 
+    @app.middleware("http")
+    async def refresh_warnings_after_writes(request: Request, call_next):
+        """Academic record changes queue students (database triggers); evaluate them straight away."""
+        response = await call_next(request)
+        if request.method in ("POST", "PUT", "PATCH", "DELETE") and response.status_code < 400:
+            try:
+                await run_in_threadpool(_refresh_queue, database)
+            except Exception:  # a failed refresh must not turn a saved change into an error
+                log.exception("warning refresh failed")
+        return response
+
     for router in (
         health.router,
         me.router,
@@ -66,9 +84,15 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         attendance.router,
         exams.router,
         analytics.router,
+        warnings.router,
     ):
         app.include_router(router, prefix="/api")
     return app
+
+
+def _refresh_queue(database: Database) -> None:
+    with database.system() as conn:
+        refresh_queued(conn)
 
 
 def get_app() -> FastAPI:

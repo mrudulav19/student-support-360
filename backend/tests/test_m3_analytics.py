@@ -144,11 +144,14 @@ def test_teacher_dashboard_values(client, auth_header, scenario):
     assert st["attendance_average"] == 54.5          # 6 present / 11 present+absent
     assert st["exam_average"] == 54.0
     assert (st["missing_assignments"], st["students_with_missing"], st["late_submissions"]) == (3, 2, 1)
-    assert st["submission_rate"] == 50.0 and st["students_requiring_attention"] == 2
+    assert st["submission_rate"] == 50.0
 
+    # "Requiring attention" comes from the early-warning engine, which looks at each student's whole record.
     by_id = {s["student_id"]: s for s in body["students"]}
-    assert by_id[scenario["s1"]]["reasons"] == []
-    assert len(by_id[scenario["s2"]]["reasons"]) == 3
+    assert all(s["warning_category"] is not None for s in body["students"])
+    flagged = [s for s in body["students"] if s["warning_category"] != "on_track"]
+    assert st["students_requiring_attention"] == len(flagged)
+    assert by_id[scenario["s2"]]["warning_category"] != "on_track" and by_id[scenario["s2"]]["reasons"]
     robin = by_id[scenario["r"]]
     assert robin["missing_assignments"] == 2 and robin["overall_performance"] == 28.3
     assert any("missing" in reason for reason in robin["reasons"])

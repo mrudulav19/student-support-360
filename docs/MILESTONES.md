@@ -4,8 +4,8 @@
 | --- | --- | --- |
 | 1 | Project setup and authentication | ✅ Complete (live check 17/17 on 2026-12-20) |
 | 2 | Student management and academic records | ✅ Complete (checked and approved by Mrudula, 2026-12-21) |
-| 3 | Student academic dashboard and analytics | ✅ Built and tested locally; awaiting live check and approval |
-| 4 | Early warning and intervention engine | ⏳ Not started |
+| 3 | Student academic dashboard and analytics | ✅ Complete (approved by Mrudula, 2026-12-21; live check `verify_milestone3` still to be reported) |
+| 4 | Early warning and intervention engine | ✅ Built and tested locally; awaiting live check and approval |
 | 5 | Mental health counselling and wellbeing support | ⏳ Not started |
 | 6 | Notifications and academic reminders | ⏳ Not started |
 | 7 | Data import, reports and administration | ⏳ Not started |
@@ -114,3 +114,42 @@ Rules and formulas: [ACADEMIC_RULES.md](ACADEMIC_RULES.md#dashboards-milestone-3
 - "Semester" in the filters is the academic term (for example *Odd Semester 2026-27*); "subject" is the course.
 - "Students requiring attention" uses fixed thresholds until Milestone 4's configurable engine replaces it.
 - Colours follow a colour-blind-checked palette; status is never shown by colour alone.
+
+## Milestone 4: Early warning and intervention engine
+
+Methodology, rules, points and defaults: [EARLY_WARNING.md](EARLY_WARNING.md). Migration: `supabase/migrations/20261221000000_early_warning.sql`.
+
+| Task | Status | Where |
+| --- | --- | --- |
+| Assignment indicators: multiple missing, repeated late, low average, declining | ✅ | `backend/app/warnings.py::evaluate` |
+| Attendance indicators: below threshold, repeated absences, declining | ✅ | same |
+| Examination indicators: low scores, repeated poor results, declining | ✅ | same |
+| Categories On Track / Needs Attention / Support Recommended | ✅ | score + number of areas |
+| Transparent rules-based scoring; exact reasons for every warning | ✅ | each indicator carries points and a reason |
+| Configurable thresholds | ✅ | `warning_settings`, `/warnings/settings` (administrators edit, teachers read) |
+| Several indicators together; no warning from one isolated low score | ✅ | `min_results`, `support_min_areas` |
+| Recalculate when records change | ✅ | triggers queue students; API re-evaluates after writes and on view |
+| Warning history | ✅ | `warning_history`, shown on the student's warning page |
+| Teachers acknowledge warnings | ✅ | `acknowledge_warning()`, reset when the warning changes |
+| Suggested action | ✅ | category + per-area suggestions |
+| Interventions: view flagged students, filter by category, explanations, notes, follow-ups, statuses | ✅ | `/warnings`, `/warnings/students/:id`, `/interventions` |
+| Teacher dashboard "requiring attention" now uses the engine | ✅ | `analytics.teaching_dashboard` |
+
+### Completion tests
+
+| Test | Automated coverage | Live Supabase check |
+| --- | --- | --- |
+| Healthy indicators are On Track | `test_m4_warnings.py::test_healthy_student_is_on_track`, `test_new_students_start_on_track` | `verify_milestone4.py` |
+| One missing assignment does not trigger the highest warning | `test_one_missing_assignment_does_not_trigger_a_warning`, `test_one_isolated_low_score_is_not_a_warning` | `verify_milestone4.py` |
+| Multiple missing assignments generate an appropriate warning | `test_multiple_missing_assignments_generate_an_appropriate_warning` | `verify_milestone4.py` |
+| Low attendance triggers an attendance warning | `test_low_attendance_triggers_an_attendance_warning` | `verify_milestone4.py` |
+| Declining examination performance is detected | `test_declining_examination_performance_is_detected` | `verify_milestone4.py` |
+| Multiple persistent indicators can produce Support Recommended | `test_multiple_persistent_indicators_produce_support_recommended` (the Alex Morgan example) | `verify_milestone4.py` |
+| Updating student records recalculates warning status | `test_updating_records_recalculates_the_warning`, `test_changes_made_outside_the_api_are_picked_up` | `verify_milestone4.py` |
+| Also: acknowledgements, interventions, thresholds, privacy | `test_teachers_acknowledge_…`, `test_intervention_lifecycle`, `test_only_administrators_change_thresholds`, `test_students_and_other_teachers_cannot_see_…`, `warnings.test.tsx` | `verify_milestone4.py` |
+
+### Design decisions
+
+- Warnings and intervention notes are **not visible to students** (staff records; avoids labelling students). Easy to change if wanted.
+- A warning covers the student's whole record (all active courses), so every teacher of the student sees the same category.
+- Changing thresholds re-evaluates every student immediately.

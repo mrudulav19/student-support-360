@@ -2,7 +2,7 @@
 
 A full-stack academic performance and early intervention platform for students, teachers and administrators.
 
-> **Status:** Milestone 3 of 8 (student academic dashboard and analytics). See [docs/MILESTONES.md](docs/MILESTONES.md).
+> **Status:** Milestone 4 of 8 (early warning and intervention engine). See [docs/MILESTONES.md](docs/MILESTONES.md).
 > All data in this repository is synthetic. Never commit real student records, credentials or secrets.
 
 ## Screenshots
@@ -12,6 +12,10 @@ All data shown is synthetic.
 | Student dashboard | Teacher dashboard | Administrator analytics |
 | --- | --- | --- |
 | ![Student dashboard](docs/screenshots/student-dashboard.png) | ![Teacher dashboard](docs/screenshots/teacher-dashboard.png) | ![Administrator analytics](docs/screenshots/admin-analytics.png) |
+
+| Early warnings | A student's warning, history and interventions |
+| --- | --- |
+| ![Early warnings](docs/screenshots/early-warnings.png) | ![Student warning](docs/screenshots/student-warning.png) |
 
 ## Stack
 
@@ -51,12 +55,13 @@ student-support-360/
 │       └── test/             Vitest tests
 ├── backend/                  FastAPI app
 │   ├── app/                  config, auth, db, routers
-│   ├── scripts/              seed_demo.py, verify_milestone1-3.py
+│   ├── scripts/              seed_demo.py, verify_milestone1-4.py
 │   └── tests/                API, RLS and token tests
 ├── supabase/
 │   ├── migrations/           SQL schema, triggers and RLS policies
 │   └── tests/                Supabase stub used only by local tests
 ├── docs/MILESTONES.md        Milestone tracker
+├── docs/EARLY_WARNING.md     Early warning methodology
 └── .github/workflows/ci.yml  CI: backend tests on Postgres 16, frontend lint/test/build
 ```
 
@@ -123,7 +128,7 @@ cd frontend
 npm run lint && npm test && npm run build
 
 # Completion tests against your live Supabase project (API must be running, seed first)
-cd backend && python -m scripts.verify_milestone1 && python -m scripts.verify_milestone2 && python -m scripts.verify_milestone3
+cd backend && python -m scripts.verify_milestone1 && python -m scripts.verify_milestone2 && python -m scripts.verify_milestone3 && python -m scripts.verify_milestone4
 ```
 
 The backend tests create a throwaway `ss360_test` database, load a small stub of Supabase's `auth` schema and roles (`supabase/tests/supabase_stub.sql`), apply the real migrations and test RLS as the `anon` and `authenticated` roles.
@@ -146,6 +151,10 @@ Interactive docs: `http://localhost:8000/api/docs`. Rules behind the numbers: [d
 | GET | `/api/analytics/me` (`?term_id=&course_id=`) | Student (own dashboard) |
 | GET | `/api/analytics/students/{id}` | Administrator, the student's teachers |
 | GET | `/api/analytics/teaching` | Teacher (own courses), administrator (all courses) |
+| GET | `/api/warnings` (`?category=&course_id=`), `/api/warnings/students/{id}` | Administrator, the student's teachers |
+| POST | `/api/warnings/students/{id}/acknowledge` | Administrator, the student's teachers |
+| GET · PUT | `/api/warnings/settings` | Read: staff. Write: administrator |
+| GET · POST · PATCH | `/api/interventions` (`?status=`), `/api/students/{id}/interventions`, `/api/interventions/{id}`, `/api/interventions/{id}/notes` | Administrator, the student's teachers |
 | GET · POST | `/api/courses/{id}/assignments` | Read: course members. Write: course teacher, administrator |
 | GET · PATCH · DELETE | `/api/assignments/{id}` · PUT `/api/assignments/{id}/submissions/{student}` | Course teacher, administrator |
 | GET · PUT · DELETE | `/api/courses/{id}/attendance` · GET `/attendance/summary` | Course teacher, administrator |
@@ -156,5 +165,6 @@ Interactive docs: `http://localhost:8000/api/docs`. Rules behind the numbers: [d
 ## Privacy and security
 
 - Synthetic data only; demo accounts use the reserved `example.com` domain.
+- Early warnings are indicators for supportive conversations, not dropout predictions; students cannot see warnings or intervention notes. See [docs/EARLY_WARNING.md](docs/EARLY_WARNING.md).
 - `.env` files are git-ignored; only `.env.example` templates are committed.
 - Frontend receives only the publishable key. The secret key is used only by the local seed and verification scripts.

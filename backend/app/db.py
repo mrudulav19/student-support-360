@@ -60,6 +60,18 @@ class Database:
                 conn.execute("set local role authenticated")
                 yield conn
 
+    @contextmanager
+    def system(self) -> Iterator[Connection]:
+        """A transaction as the database owner, for internal jobs only (the warning engine).
+
+        Never use it to answer a user's request directly: results it writes are read
+        back through `as_user`, so RLS still decides who sees them.
+        """
+        with self.pool.connection() as conn:
+            with conn.transaction():
+                conn.execute("set local statement_timeout = '30s'")
+                yield conn
+
     def ping(self) -> bool:
         try:
             with self.pool.connection(timeout=5) as conn:

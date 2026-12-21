@@ -12,11 +12,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from app.analytics import student_dashboard, teaching_dashboard
+from app.analytics import class_student_ids, student_dashboard, teaching_dashboard
 from app.auth import CurrentUser, get_db, require_roles
 from app.db import Database
 from app.routers.common import ensure_student_visible, not_found
 from app.schemas import Role, StudentDashboard, TeachingDashboard
+from app.warnings import refresh
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 StudentUser = Annotated[CurrentUser, Depends(require_roles(Role.STUDENT))]
@@ -64,6 +65,12 @@ def student_dashboard_for_staff(
 def class_dashboard(
     user: StaffUser, term_id: TermFilter = None, course_id: CourseFilter = None, db: Database = Depends(get_db)
 ) -> TeachingDashboard:
+    own = user.role == Role.TEACHER
     with db.as_user(user.claims) as conn:
         _check_filters(conn, term_id, course_id)
-        return teaching_dashboard(conn, user.role == Role.TEACHER, term_id, course_id)
+        ids = class_student_ids(conn, own, term_id, course_id)
+    if ids:  # keep the early-warning results behind "requiring attention" current
+        with db.system() as conn:
+            refresh(conn, ids)
+    with db.as_user(user.claims) as conn:
+        return teaching_dashboard(conn, own, term_id, course_id)

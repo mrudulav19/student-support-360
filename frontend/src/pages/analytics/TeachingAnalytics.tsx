@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { AlertTriangle, BookOpenCheck, CalendarCheck, ClipboardX, Gauge, TrendingUp, Users } from 'lucide-react'
 import { Table, Td } from '../../components/data'
+import { CategoryBadge } from '../warnings/parts'
 import { Alert, Card, EmptyState, Spinner } from '../../components/ui'
 import { formatDate, formatPercent } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
@@ -62,7 +63,8 @@ export function TeachingAnalytics({ scope }: { scope: 'teacher' | 'admin' }) {
   const { data, error, loading } = useApi<TeachingDashboardData>(`/api/analytics/teaching${qs}`)
   const [showAll, setShowAll] = useState(false)
   const st = data?.stats
-  const attention = data?.students.filter((s) => s.reasons.length > 0) ?? []
+  const attention =
+    data?.students.filter((s) => s.warning_category === 'needs_attention' || s.warning_category === 'support_recommended') ?? []
 
   return (
     <>
@@ -118,7 +120,10 @@ export function TeachingAnalytics({ scope }: { scope: 'teacher' | 'admin' }) {
               <div>
                 <h2 className="font-semibold text-slate-900">Students requiring attention</h2>
                 <p className="text-xs text-slate-500">
-                  Attendance below 75%, two or more missing assignments, or an assignment or exam average below 50%.
+                  Students the early-warning engine rates Needs Attention or Support Recommended.{' '}
+                  <Link to="/warnings" className="font-medium text-indigo-600 hover:text-indigo-700">
+                    Open early warnings →
+                  </Link>
                 </p>
               </div>
               {data.students.length > 0 && (
@@ -141,9 +146,14 @@ export function TeachingAnalytics({ scope }: { scope: 'teacher' | 'admin' }) {
                 {attention.map((s) => (
                   <li key={s.student_id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                      <Link to={`/students/${s.student_id}/dashboard`} className="font-medium text-indigo-700 hover:underline">
+                      <Link to={`/warnings/students/${s.student_id}`} className="font-medium text-indigo-700 hover:underline">
                         {s.full_name}
                       </Link>
+                      {s.warning_category && (
+                        <span className="ml-2 align-middle">
+                          <CategoryBadge category={s.warning_category} />
+                        </span>
+                      )}
                       <span className="ml-2 text-xs text-slate-500">
                         {s.student_code} · {s.course_codes}
                       </span>

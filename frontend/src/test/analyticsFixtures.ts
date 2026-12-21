@@ -148,6 +148,7 @@ export const teachingDashboard: TeachingDashboardData = {
       late_submissions: 1,
       overall_performance: 49.6,
       performance_band: 'needs_improvement',
+      warning_category: 'support_recommended',
       reasons: ['Attendance 62.0% (below 75%)', '3 missing assignments', 'Assignment average 45.0% (below 50%)'],
     },
     {
@@ -162,6 +163,7 @@ export const teachingDashboard: TeachingDashboardData = {
       late_submissions: 0,
       overall_performance: 85.4,
       performance_band: 'good',
+      warning_category: 'on_track',
       reasons: [],
     },
   ],

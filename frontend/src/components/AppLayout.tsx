@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import {
   BookOpen,
+  AlertTriangle,
   BarChart3,
   BookOpenCheck,
   CalendarCheck,
   CalendarRange,
   ClipboardList,
   GraduationCap,
+  HeartHandshake,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -31,6 +33,8 @@ const NAV_ITEMS: Record<Role, NavItem[]> = {
   admin: [
     { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+    { to: '/warnings', label: 'Early warnings', icon: AlertTriangle },
+    { to: '/interventions', label: 'Interventions', icon: HeartHandshake },
     { to: '/students', label: 'Students', icon: GraduationCap },
     { to: '/courses', label: 'Courses', icon: BookOpen },
     { to: '/semesters', label: 'Semesters', icon: CalendarRange },
@@ -38,6 +42,8 @@ const NAV_ITEMS: Record<Role, NavItem[]> = {
   ],
   teacher: [
     { to: '/teacher', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/warnings', label: 'Early warnings', icon: AlertTriangle },
+    { to: '/interventions', label: 'Interventions', icon: HeartHandshake },
     { to: '/courses', label: 'My courses', icon: BookOpen },
     { to: '/students', label: 'My students', icon: GraduationCap },
   ],

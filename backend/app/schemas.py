@@ -600,6 +600,7 @@ class StudentPerformance(BaseModel):
     late_submissions: int
     overall_performance: float | None
     performance_band: PerformanceBand | None
+    warning_category: Literal["on_track", "needs_attention", "support_recommended"] | None
     reasons: list[str]
 
 
@@ -643,3 +644,183 @@ class TeachingDashboard(BaseModel):
     exam_chart: list[ClassExamPoint]
     progress: list[ProgressPoint]
     recent_activity: list[ActivityItem]
+
+
+# ---------------------------------------------------------------------------
+# Milestone 4: early warnings and interventions
+# ---------------------------------------------------------------------------
+
+WarningCategory = Literal["on_track", "needs_attention", "support_recommended"]
+InterventionStatus = Literal["pending", "in_progress", "follow_up_scheduled", "resolved"]
+
+
+class WarningIndicator(BaseModel):
+    code: str
+    area: Literal["assignments", "attendance", "exams"]
+    points: int
+    reason: str
+
+
+class WarningSettings(BaseModel):
+    attendance_threshold: float
+    attendance_severe: float
+    min_attendance_sessions: int
+    recent_days: int
+    repeated_absences: int
+    missing_assignments: int
+    missing_assignments_severe: int
+    late_submissions: int
+    assignment_benchmark: float
+    exam_benchmark: float
+    min_results: int
+    decline_points: float
+    needs_attention_score: int
+    support_recommended_score: int
+    support_min_areas: int
+    updated_at: datetime
+    can_edit: bool = False
+
+
+Percent = Annotated[float, Field(ge=0, le=100)]
+SmallCount = Annotated[int, Field(ge=1, le=50)]
+
+
+class WarningSettingsIn(Strict):
+    attendance_threshold: Percent
+    attendance_severe: Percent
+    min_attendance_sessions: Annotated[int, Field(ge=1, le=100)]
+    recent_days: Annotated[int, Field(ge=3, le=90)]
+    repeated_absences: SmallCount
+    missing_assignments: SmallCount
+    missing_assignments_severe: SmallCount
+    late_submissions: SmallCount
+    assignment_benchmark: Percent
+    exam_benchmark: Percent
+    min_results: Annotated[int, Field(ge=1, le=20)]
+    decline_points: Annotated[float, Field(ge=1, le=100)]
+    needs_attention_score: SmallCount
+    support_recommended_score: SmallCount
+    support_min_areas: Annotated[int, Field(ge=1, le=3)]
+
+    @model_validator(mode="after")
+    def check_order(self) -> "WarningSettingsIn":
+        if self.attendance_severe > self.attendance_threshold:
+            raise ValueError("The serious attendance level must not be above the attendance threshold")
+        if self.missing_assignments_severe < self.missing_assignments:
+            raise ValueError("The serious missing-assignment count must be at least the normal one")
+        if self.support_recommended_score <= self.needs_attention_score:
+            raise ValueError("The Support Recommended score must be higher than the Needs Attention score")
+        return self
+
+
+class InterventionSummary(BaseModel):
+    open_count: int
+    latest_status: InterventionStatus | None
+    next_follow_up: Date | None
+
+
+class StudentWarningRow(BaseModel):
+    student_id: UUID
+    full_name: str
+    student_code: str
+    course_codes: str
+    category: WarningCategory
+    score: int
+    indicators: list[WarningIndicator]
+    metrics: dict
+    evaluated_at: datetime
+    changed_at: datetime
+    acknowledged_at: datetime | None
+    acknowledged_by_name: str | None
+    interventions: InterventionSummary
+
+
+class WarningCounts(BaseModel):
+    on_track: int = 0
+    needs_attention: int = 0
+    support_recommended: int = 0
+
+
+class WarningList(BaseModel):
+    counts: WarningCounts
+    students: list[StudentWarningRow]
+    filters: AnalyticsFilters
+
+
+class WarningHistoryItem(BaseModel):
+    id: UUID
+    category: WarningCategory
+    previous_category: WarningCategory | None
+    score: int
+    indicators: list[WarningIndicator]
+    created_at: datetime
+    acknowledged_at: datetime | None
+    acknowledged_by_name: str | None
+
+
+class InterventionNote(BaseModel):
+    id: UUID
+    body: str
+    status_change: InterventionStatus | None
+    author_name: str | None
+    created_at: datetime
+
+
+class Intervention(BaseModel):
+    id: UUID
+    student_id: UUID
+    student_name: str | None = None
+    student_code: str | None = None
+    title: str
+    status: InterventionStatus
+    follow_up_date: Date | None
+    created_by_name: str | None
+    created_at: datetime
+    updated_at: datetime
+    resolved_at: datetime | None
+    notes: list[InterventionNote] = []
+
+
+NoteText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+
+
+class InterventionIn(Strict):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
+    status: InterventionStatus = "pending"
+    follow_up_date: Date | None = None
+    note: NoteText | None = None
+
+    @model_validator(mode="after")
+    def follow_up_needs_date(self) -> "InterventionIn":
+        if self.status == "follow_up_scheduled" and self.follow_up_date is None:
+            raise ValueError("Choose a follow-up date to schedule a follow-up")
+        return self
+
+
+class InterventionUpdate(Strict):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)] | None = None
+    status: InterventionStatus | None = None
+    follow_up_date: Date | None = None
+    note: NoteText | None = None
+
+
+class InterventionNoteIn(Strict):
+    body: NoteText
+
+
+class StudentWarningDetail(BaseModel):
+    student_id: UUID
+    full_name: str
+    student_code: str
+    category: WarningCategory
+    score: int
+    indicators: list[WarningIndicator]
+    metrics: dict
+    suggested_actions: list[str]
+    evaluated_at: datetime
+    changed_at: datetime
+    acknowledged_at: datetime | None
+    acknowledged_by_name: str | None
+    history: list[WarningHistoryItem]
+    interventions: list[Intervention]
+    settings: WarningSettings

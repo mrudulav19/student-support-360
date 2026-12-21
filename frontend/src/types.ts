@@ -367,6 +367,7 @@ export interface StudentPerformance {
   late_submissions: number
   overall_performance: number | null
   performance_band: PerformanceBand | null
+  warning_category: WarningCategory | null
   reasons: string[]
 }
 
@@ -408,4 +409,123 @@ export interface TeachingDashboardData {
   }[]
   progress: ProgressPoint[]
   recent_activity: ActivityItem[]
+}
+
+// ---------------------------------------------------------------- Milestone 4: early warnings
+export type WarningCategory = 'on_track' | 'needs_attention' | 'support_recommended'
+export type InterventionStatus = 'pending' | 'in_progress' | 'follow_up_scheduled' | 'resolved'
+
+export interface WarningIndicator {
+  code: string
+  area: 'assignments' | 'attendance' | 'exams'
+  points: number
+  reason: string
+}
+
+export interface WarningMetrics {
+  assignment_average: number | null
+  marked_assignments: number
+  missing_assignments: number
+  late_submissions: number
+  total_assignments: number
+  attendance_percentage: number | null
+  present: number
+  absent: number
+  recent_absences: number
+  exam_average: number | null
+  exams_taken: number
+}
+
+export interface WarningSettings {
+  attendance_threshold: number
+  attendance_severe: number
+  min_attendance_sessions: number
+  recent_days: number
+  repeated_absences: number
+  missing_assignments: number
+  missing_assignments_severe: number
+  late_submissions: number
+  assignment_benchmark: number
+  exam_benchmark: number
+  min_results: number
+  decline_points: number
+  needs_attention_score: number
+  support_recommended_score: number
+  support_min_areas: number
+  updated_at: string
+  can_edit: boolean
+}
+
+export interface StudentWarningRow {
+  student_id: string
+  full_name: string
+  student_code: string
+  course_codes: string
+  category: WarningCategory
+  score: number
+  indicators: WarningIndicator[]
+  metrics: WarningMetrics
+  evaluated_at: string
+  changed_at: string
+  acknowledged_at: string | null
+  acknowledged_by_name: string | null
+  interventions: { open_count: number; latest_status: InterventionStatus | null; next_follow_up: string | null }
+}
+
+export interface WarningList {
+  counts: Record<WarningCategory, number>
+  students: StudentWarningRow[]
+  filters: AnalyticsFilters
+}
+
+export interface InterventionNote {
+  id: string
+  body: string
+  status_change: InterventionStatus | null
+  author_name: string | null
+  created_at: string
+}
+
+export interface Intervention {
+  id: string
+  student_id: string
+  student_name: string | null
+  student_code: string | null
+  title: string
+  status: InterventionStatus
+  follow_up_date: string | null
+  created_by_name: string | null
+  created_at: string
+  updated_at: string
+  resolved_at: string | null
+  notes: InterventionNote[]
+}
+
+export interface WarningHistoryItem {
+  id: string
+  category: WarningCategory
+  previous_category: WarningCategory | null
+  score: number
+  indicators: WarningIndicator[]
+  created_at: string
+  acknowledged_at: string | null
+  acknowledged_by_name: string | null
+}
+
+export interface StudentWarningDetail {
+  student_id: string
+  full_name: string
+  student_code: string
+  category: WarningCategory
+  score: number
+  indicators: WarningIndicator[]
+  metrics: WarningMetrics
+  suggested_actions: string[]
+  evaluated_at: string
+  changed_at: string
+  acknowledged_at: string | null
+  acknowledged_by_name: string | null
+  history: WarningHistoryItem[]
+  interventions: Intervention[]
+  settings: WarningSettings
 }

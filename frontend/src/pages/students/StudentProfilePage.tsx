@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowLeft, BarChart3, BookOpen, CalendarCheck, ClipboardList, GraduationCap, Pencil } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, BarChart3, BookOpen, CalendarCheck, ClipboardList, GraduationCap, Pencil } from 'lucide-react'
 import { useAuth } from '../../auth/context'
 import { PercentBadge, StatusBadge, Tabs } from '../../components/data'
 import { Alert, Button, Card, EmptyState, Spinner, StatCard } from '../../components/ui'
@@ -57,6 +57,14 @@ export function StudentProfilePage() {
             >
               <BarChart3 className="h-4 w-4" aria-hidden /> View dashboard
             </Link>
+            {profile?.role !== 'student' && (
+              <Link
+                to={`/warnings/students/${student.id}`}
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+              >
+                <AlertTriangle className="h-4 w-4" aria-hidden /> Early warning
+              </Link>
+            )}
             {student.can_edit && (
               <Button variant="secondary" onClick={() => setEditing(true)}>
                 <Pencil className="h-4 w-4" aria-hidden /> Edit profile

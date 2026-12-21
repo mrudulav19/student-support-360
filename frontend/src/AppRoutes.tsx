@@ -5,6 +5,10 @@ import { AdminDashboard } from './pages/admin/AdminDashboard'
 import { UserManagementPage } from './pages/admin/UserManagementPage'
 import { AnalyticsPage } from './pages/analytics/AnalyticsPage'
 import { StudentDashboardPage } from './pages/analytics/StudentDashboardPage'
+import { InterventionsPage } from './pages/warnings/InterventionsPage'
+import { StudentWarningPage } from './pages/warnings/StudentWarningPage'
+import { WarningSettingsPage } from './pages/warnings/WarningSettingsPage'
+import { WarningsPage } from './pages/warnings/WarningsPage'
 import { AssignmentPage } from './pages/academics/AssignmentPage'
 import { ExamPage } from './pages/academics/ExamPage'
 import { CourseDetailPage } from './pages/courses/CourseDetailPage'
@@ -54,6 +58,10 @@ export function AppRoutes() {
             <Route path="/assignments/:assignmentId" element={<AssignmentPage />} />
             <Route path="/exams/:examId" element={<ExamPage />} />
             <Route path="/students/:studentId/dashboard" element={<StudentDashboardPage />} />
+            <Route path="/warnings" element={<WarningsPage />} />
+            <Route path="/warnings/settings" element={<WarningSettingsPage />} />
+            <Route path="/warnings/students/:studentId" element={<StudentWarningPage />} />
+            <Route path="/interventions" element={<InterventionsPage />} />
           </Route>
           <Route path="/students/:studentId" element={<StudentProfilePage />} />
           <Route element={<RequireRole roles={['student']} />}>

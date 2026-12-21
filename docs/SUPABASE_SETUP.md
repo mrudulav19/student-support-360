@@ -40,6 +40,7 @@ The `supabase/migrations/` folder holds one file per milestone. Run each one **o
 | --- | --- |
 | `20261218000000_initial_schema.sql` | 1: accounts, roles, courses |
 | `20261220000000_academic_records.sql` | 2: student records, semesters, assignments, attendance, exams |
+| `20261221000000_early_warning.sql` | 4: early warnings, history, interventions (Milestone 3 needs no migration) |
 
 For each file:
 
@@ -161,9 +162,10 @@ In the same second terminal:
 python -m scripts.verify_milestone1
 python -m scripts.verify_milestone2
 python -m scripts.verify_milestone3
+python -m scripts.verify_milestone4
 ```
 
-Each line prints `PASS` or `FAIL`. They should end with `17/17`, `15/15` and `10/10 checks passed`.
+Each line prints `PASS` or `FAIL`. They should end with `17/17`, `15/15`, `10/10` and `14/14 checks passed`.
 If anything fails, copy the whole output and send it over.
 
 ## Step 10: Start the app and try it

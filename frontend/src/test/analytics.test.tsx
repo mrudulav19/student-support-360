@@ -87,7 +87,8 @@ describe('teacher and administrator dashboards', () => {
     expect(screen.getByText('68.4%')).toBeInTheDocument()
     expect(screen.getByText('63.0%')).toBeInTheDocument()
     expect(screen.getByText('3 missing assignments')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Alex Morgan' })).toHaveAttribute('href', '/students/st-1/dashboard')
+    expect(screen.getByRole('link', { name: 'Alex Morgan' })).toHaveAttribute('href', '/warnings/students/st-1')
+    expect(screen.getByText('Support Recommended')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Sam Patel' })).not.toBeInTheDocument()
     expect(screen.getByText('1 of 2 missing')).toBeInTheDocument()
 
